@@ -1,0 +1,24 @@
+{
+  "name": "@webhostingcoop/whc-theme",
+  "version": "0.0.1",
+  "description": "WHC Main Theme",
+  "keywords": [
+    "whc",
+    "theme"
+  ],
+  "homepage": "https://github.com/webhostingcoopteam/whc-theme#readme",
+  "bugs": {
+    "url": "https://github.com/webhostingcoopteam/whc-theme/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webhostingcoopteam/whc-theme.git"
+  },
+  "license": "GPL-3.0-only ",
+  "author": "Joshua Edward McLaughlin Cox",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "pnpm test"
+  }
+}
