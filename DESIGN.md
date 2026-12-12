@@ -359,7 +359,7 @@ never changes with preset.
 - **TopBar:** abyss ground, `primary-100` text, amber-light phone/login emphasis; phone 855.512.2667 left, Townhall / Blog / Dashboard login right.
 - **Header:** `surface` ground, foam hairline below; logo left, unified nav (Hosting, Membership, About, Contact, then Townhall/Blog across a divider), local-nav slot, theme chooser right. Links are harbor blue, hover deepens with an amber underline; the current site wears the 3px amber underline. Below 768px the nav collapses behind a menu button.
 - **Footer:** abyss ground, footer logo, cooperative blurb, phone, nav columns, legal line above a `primary-800` hairline. Links `primary-100`, hover lantern amber.
-- The chrome is the package's `TopBar` / `Header` / `Footer` with a `site` prop (`main` | `townhall` | `blog` | `example`); sites pass their logo from the package assets and their local items through the slot. Restyling the chrome per-site is out of bounds — change it here, ship it to everyone.
+- The chrome is the package's `TopBar` / `Header` / `Footer` with a `site` prop (`main` | `townhall` | `blog` | `dev` | `example`); sites pass their logo from the package assets and their local items through the slot. Restyling the chrome per-site is out of bounds — change it here, ship it to everyone.
 
 ### Theme Chooser (signature component)
 

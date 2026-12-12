@@ -2,7 +2,8 @@
 
 The shared WebHosting.coop theme: one set of design tokens, theme
 presets with a React chooser, and cross-site header/footer chrome
-for every WHC site, so the main site, Townhall, and the blog stop
+for every WHC site, so the main site, Townhall, the blog, and the
+dev documentation site stop
 drifting apart. [DESIGN.md](DESIGN.md) is the grand source of truth
 for the visual system; each consuming site keeps its own
 `DESIGN.md` for site-specific surfaces and inherits everything
@@ -203,10 +204,10 @@ export default function RootLayout({ children }) {
 }
 ```
 
-- `site` is `main` | `townhall` | `blog` | `example`. The chrome
+- `site` is `main` | `townhall` | `blog` | `dev` | `example`. The chrome
   carries the unified nav (Hosting / Membership / About / Contact
   on webhosting.coop — relative on `main`, absolute elsewhere),
-  Townhall and Blog links, the dashboard login
+  Townhall, Blog, and Dev links, the dashboard login
   (`https://dashboard.webhosting.coop/index.php/login`), phone
   855.512.2667, and the `ThemeChooser` in the header. Site-specific
   items go in the `localNav` prop (or children) slot; the logo is
@@ -275,6 +276,7 @@ presets, so the three cannot drift silently.
 | webhosting.coop (NextJS branch) | Next 15.5.12 / React 19 / Tailwind 4.1.18 | `tailwind-v4.css` |
 | Townhall | Next 15.5.12 / React 19 / Tailwind 4.1.18 (upgrading from Next 14 / Tailwind 3) | `tailwind-v4.css` after upgrade; `tailwind-preset` until then |
 | Blog | Next 15.5.12 / React 19 / Tailwind 4.1.18 | `tailwind-v4.css` |
+| Dev docs (dev.webhosting.coop) | Next 15.5.29 / React 19 / Tailwind 4.1.18 | `tailwind-v4.css` |
 | Anything without Tailwind | — | `base.css` / `tokens.css` (+ `components.css` for chrome) |
 | React 18 or 19 apps | peer `react: ^18 \|\| ^19` | `react` + `chrome` entries (compiled JS, no `transpilePackages`) |
 
@@ -285,7 +287,7 @@ Consumers pin the npm release with semver:
 ```json
 {
   "dependencies": {
-    "@webhostingcoop/whc-theme": "^0.1.1"
+    "@webhostingcoop/whc-theme": "^0.1.4"
   }
 }
 ```
@@ -329,9 +331,9 @@ explicitly). `apps/example` is private and excluded by the
 `files` allowlist — sanity-check any time with
 `npm pack --dry-run` at the root.
 
-Current version is `0.1.1` — the first automated release, cut as
-tag `v0.1.1` to test trusted publishing. Consumers pin
-`"^0.1.1"`.
+Current version is `0.1.4`. Consumers pin `"^0.1.4"` (the `dev`
+site value and Dev cross-site link landed in 0.1.4; older consumers
+keep working and pick the Dev link up when they bump).
 
 ## Why components ship as compiled JS
 

@@ -264,6 +264,7 @@ test("chrome carries the unified cross-site links and no stale subdomains", () =
   for (const expected of [
     "https://townhall.webhosting.coop",
     "https://blog.webhosting.coop",
+    "https://dev.webhosting.coop",
     "https://dashboard.webhosting.coop/index.php/login",
     "855.512.2667",
     "tel:+18555122667",
