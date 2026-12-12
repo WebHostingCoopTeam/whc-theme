@@ -188,12 +188,23 @@ export function Header({
   site = "main",
   logoSrc,
   localNav,
+  companyNav,
   children,
   showThemeChooser = true,
   className,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [companyOpen, setCompanyOpen] = useState(false);
   const local = localNav ?? children;
+  // With a companyNav slot, the unified About/Contact items move into
+  // the COMPANY dropdown (the legacy grouping) instead of crowding the
+  // top level; without it every unified item stays top-level.
+  const topNav = companyNav
+    ? WHC_MAIN_NAV.filter((item) => item.path !== "/about" && item.path !== "/contact")
+    : WHC_MAIN_NAV;
+  const companyItems = companyNav
+    ? WHC_MAIN_NAV.filter((item) => item.path === "/about" || item.path === "/contact")
+    : [];
   return h(
     "header",
     { className: className ? `whc-header ${className}` : "whc-header" },
@@ -218,7 +229,7 @@ export function Header({
           className: menuOpen ? "whc-header-nav whc-header-nav-open" : "whc-header-nav",
           "aria-label": "Primary",
         },
-        WHC_MAIN_NAV.map((item) =>
+        topNav.map((item) =>
           h(
             "a",
             { key: item.path, href: mainHref(site, item.path) },
@@ -226,6 +237,55 @@ export function Header({
           ),
         ),
         local ? h("span", { className: "whc-header-local" }, local) : null,
+        companyNav
+          ? h(
+              "span",
+              {
+                className: companyOpen
+                  ? "whc-header-company whc-header-company-open"
+                  : "whc-header-company",
+              },
+              h(
+                "button",
+                {
+                  type: "button",
+                  className: "whc-header-company-button",
+                  "aria-expanded": companyOpen,
+                  "aria-haspopup": "true",
+                  onClick: () => setCompanyOpen((value) => !value),
+                },
+                "Company",
+                h(
+                  "svg",
+                  {
+                    className: "whc-chrome-icon whc-header-company-chevron",
+                    viewBox: "0 0 24 24",
+                    width: 12,
+                    height: 12,
+                    fill: "none",
+                    stroke: "currentColor",
+                    strokeWidth: 2.5,
+                    strokeLinecap: "round",
+                    strokeLinejoin: "round",
+                    "aria-hidden": true,
+                  },
+                  h("path", { d: "m6 9 6 6 6-6" }),
+                ),
+              ),
+              h(
+                "span",
+                { className: "whc-header-company-panel" },
+                companyItems.map((item) =>
+                  h(
+                    "a",
+                    { key: item.path, href: mainHref(site, item.path) },
+                    item.label,
+                  ),
+                ),
+                companyNav,
+              ),
+            )
+          : null,
       ),
       showThemeChooser ? h(ThemeChooser, { className: "whc-header-chooser" }) : null,
     ),
@@ -297,7 +357,10 @@ export function Footer({
       ),
       h(
         "nav",
-        { className: "whc-footer-nav", "aria-label": "More from the co-op" },
+        {
+          className: "whc-footer-nav whc-footer-nav-community",
+          "aria-label": "More from the co-op",
+        },
         h("span", { className: "whc-footer-heading" }, "Community"),
         h(
           "a",
@@ -316,7 +379,10 @@ export function Footer({
           "Blog",
         ),
         h("a", { href: WHC_LOGIN_HREF }, "Dashboard login"),
-        local ? h("span", { className: "whc-footer-local" }, local) : null,
+        // Local links flow in the same two-column grid as the unified
+        // ones, so the columns stay balanced instead of leaving an
+        // empty block beside the first rows.
+        local,
       ),
     ),
     h(
