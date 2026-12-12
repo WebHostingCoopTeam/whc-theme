@@ -35,6 +35,12 @@ export interface HeaderProps {
   logoSrc?: string;
   /** Site-specific nav items rendered alongside the unified nav. */
   localNav?: ReactNode;
+  /**
+   * Extra items for the COMPANY dropdown. When provided, the unified
+   * About/Contact items move into that dropdown (legacy grouping)
+   * instead of crowding the top level.
+   */
+  companyNav?: ReactNode;
   /** Alias for localNav. */
   children?: ReactNode;
   showThemeChooser?: boolean;
