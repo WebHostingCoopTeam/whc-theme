@@ -150,7 +150,7 @@ function CrossSiteLinks({ site, className }) {
  * Slim utility bar above the header: phone, cross-site links, and the
  * dashboard login. Same on every WHC site.
  */
-export function TopBar({ site = "main", className }) {
+export function TopBar({ site = "main", className, showThemeChooser = false }) {
   return h(
     "div",
     { className: className ? `whc-topbar ${className}` : "whc-topbar" },
@@ -159,15 +159,21 @@ export function TopBar({ site = "main", className }) {
       { className: "whc-chrome-inner whc-topbar-inner" },
       h(
         "a",
-        { className: "whc-topbar-phone", href: WHC_PHONE_HREF },
-        h(PhoneIcon),
-        WHC_PHONE_DISPLAY,
+        { className: "whc-topbar-coop", href: mainHref(site, "/about-coop") },
+        "What is a Cooperative",
       ),
       h(
         "nav",
         { className: "whc-topbar-nav", "aria-label": "WebHosting.coop sites" },
         h(CrossSiteLinks, { site, className: "whc-topbar-links" }),
-        h("a", { className: "whc-topbar-login", href: WHC_LOGIN_HREF }, "Dashboard login"),
+        h(
+          "a",
+          { className: "whc-topbar-phone", href: WHC_PHONE_HREF },
+          h(PhoneIcon),
+          WHC_PHONE_DISPLAY,
+        ),
+        h("a", { className: "whc-topbar-login", href: WHC_LOGIN_HREF }, "Login"),
+        showThemeChooser ? h(ThemeChooser, { className: "whc-topbar-chooser" }) : null,
       ),
     ),
   );
@@ -219,7 +225,6 @@ export function Header({
             item.label,
           ),
         ),
-        h(CrossSiteLinks, { site, className: "whc-header-cross" }),
         local ? h("span", { className: "whc-header-local" }, local) : null,
       ),
       showThemeChooser ? h(ThemeChooser, { className: "whc-header-chooser" }) : null,
@@ -255,6 +260,25 @@ export function Footer({
           "p",
           { className: "whc-footer-blurb" },
           "Member-owned web hosting, run cooperatively.",
+        ),
+        h(
+          "span",
+          { className: "whc-footer-social" },
+          [
+            ["Facebook", "https://www.facebook.com/Webhostingcoop/", "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z"],
+            ["Twitter", "https://twitter.com/webhostingcoop", "M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2Z"],
+            ["LinkedIn", "https://www.linkedin.com/company/webhostingcoop", "M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4V8h4v2a6 6 0 0 1 2-2ZM2 9h4v12H2zM4 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"],
+          ].map(([label, href, d]) =>
+            h(
+              "a",
+              { key: label, href, "aria-label": label, target: "_blank", rel: "noreferrer" },
+              h(
+                "svg",
+                { viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+                h("path", { d }),
+              ),
+            ),
+          ),
         ),
         h(
           "a",
@@ -297,8 +321,12 @@ export function Footer({
     ),
     h(
       "div",
-      { className: "whc-chrome-inner whc-footer-legal" },
-      copyright ?? `© ${year} WebHosting.coop — a member-owned cooperative.`,
+      { className: "whc-footer-legal-bar" },
+      h(
+        "div",
+        { className: "whc-chrome-inner whc-footer-legal" },
+        copyright ?? `© ${year} WebHosting.coop — a member-owned cooperative.`,
+      ),
     ),
   );
 }

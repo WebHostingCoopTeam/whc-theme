@@ -23,6 +23,7 @@ export declare const WHC_SITES: readonly WhcSite[];
 export interface TopBarProps {
   site?: WhcSite;
   className?: string;
+  showThemeChooser?: boolean;
 }
 
 /** Slim utility bar: phone, Townhall/Blog links, dashboard login. */
