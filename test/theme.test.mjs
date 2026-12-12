@@ -141,3 +141,33 @@ test("logo assets are present and are SVG", () => {
     assert.match(readFileSync(path, "utf8").slice(0, 512), /<svg[\s>]/, `${name} is not SVG`);
   }
 });
+
+test("monorepo: theme stays at root, example is the only workspace app", () => {
+  const workspace = read("pnpm-workspace.yaml");
+  assert.match(workspace, /apps\/\*/);
+  assert.equal(pkg.name, "@webhostingcoop/whc-theme");
+  assert.ok(!pkg.private, "root package must stay publishable");
+  assert.match(pkg.packageManager, /^pnpm@/);
+  assert.match(pkg.scripts.dev, /whc-example/);
+  assert.match(pkg.scripts.build, /whc-example/);
+  // Git-dependency installs run `prepare`; the theme needs no build
+  // step, and a prepare hook would drag the example app (which is
+  // not in the tarball) into every consumer install.
+  assert.ok(!pkg.scripts.prepare, "root must not define prepare");
+
+  const example = JSON.parse(read("apps/example/package.json"));
+  assert.equal(example.private, true, "example must never publish");
+  assert.match(
+    example.dependencies["@webhostingcoop/whc-theme"],
+    /^(workspace:|file:\.\.\/\.\.)/,
+    "example must consume the theme from the workspace/source",
+  );
+});
+
+test("files allowlist keeps the example and workspace files out of the tarball", () => {
+  for (const entry of pkg.files) {
+    assert.ok(!entry.startsWith("apps"), `files must not include ${entry}`);
+    assert.ok(entry !== "pnpm-workspace.yaml" && entry !== "pnpm-lock.yaml");
+    assert.ok(existsSync(join(root, entry)), `files entry ${entry} missing`);
+  }
+});

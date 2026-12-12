@@ -4,6 +4,9 @@
     "url": "https://github.com/WebHostingCoopTeam/whc-theme/issues"
   },
   "description": "Shared WebHosting.coop design tokens and theme: Tailwind v4 theme, CSS custom properties, JS tokens, Tailwind v3 preset, and logo assets",
+  "devDependencies": {
+    "tailwindcss": "4.1.18"
+  },
   "engines": {
     "node": ">=18"
   },
@@ -49,6 +52,7 @@
   "license": "GPL-3.0-only",
   "main": "./tokens.js",
   "name": "@webhostingcoop/whc-theme",
+  "packageManager": "pnpm@9.15.4",
   "publishConfig": {
     "access": "public"
   },
@@ -57,7 +61,9 @@
     "url": "git+https://github.com/WebHostingCoopTeam/whc-theme.git"
   },
   "scripts": {
-    "test": "node --test"
+    "dev": "pnpm --filter @webhostingcoop/whc-example dev",
+    "build": "pnpm test && pnpm --filter @webhostingcoop/whc-example build",
+    "test": "node --test \"test/*.test.mjs\""
   },
   "sideEffects": [
     "*.css"

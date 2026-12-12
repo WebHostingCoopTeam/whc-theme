@@ -1,0 +1,9 @@
+/*
+ * Example globals: exactly what a consumer writes. The theme entry
+ * imports tailwindcss + tokens itself — do not also import
+ * "tailwindcss" here.
+ */
+@import "@webhostingcoop/whc-theme/tailwind-v4.css";
+
+/* Scan this app's sources for utility classes. */
+@source "../";

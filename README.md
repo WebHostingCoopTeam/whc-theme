@@ -5,6 +5,55 @@ WHC site, so the main site, Townhall, and the blog stop drifting
 apart. Tokens only — no React components (see
 [Why no components](#why-no-components)).
 
+## Monorepo layout & theming locally
+
+This repo is a pnpm-workspace monorepo. The theme package stays at
+the **repo root** — that is deliberate: consumers install it as a
+plain git dependency (`github:WebHostingCoopTeam/whc-theme#<sha>`)
+with no path fragment, and `npm publish` runs from the root. The
+only workspace app is the example site:
+
+```
+.                    @webhostingcoop/whc-theme (the package, published from here)
+  tokens.css         --whc-* contract
+  tailwind-v4.css    Tailwind v4 entry
+  base.css, tokens.js, tailwind-preset.js, assets/
+  apps/example/      @webhostingcoop/whc-example (private, never published)
+  pnpm-workspace.yaml
+```
+
+Themer workflow:
+
+```sh
+pnpm install     # workspace install (theme + example)
+pnpm dev         # example site at http://localhost:3000
+pnpm test        # token contract tests (CSS <-> JS cross-checks)
+pnpm build       # tests + example production build
+```
+
+Edit `tokens.css` or `tailwind-v4.css` at the root and the example
+hot-reloads — it consumes the theme from source via
+`workspace:*`. If you change a token value, update `tokens.js` to
+match; `pnpm test` fails until CSS and JS agree. The example page
+is specimens only: palette swatches with token names/values,
+typography, buttons/links/form controls, cards/gradient/radii/
+shadow, logo assets, a dark-surface preview, and header/topbar/
+footer mocks.
+
+Notes:
+
+- The root `tailwindcss` devDependency exists so
+  `tailwind-v4.css`'s `@import "tailwindcss"` resolves from the
+  repo root during local theming. It is a devDependency only —
+  consumers bring their own Tailwind, and it is not installed for
+  them.
+- **No dark mode in v0.1.0**: there are no dark `--whc-*` values
+  or a dark variant, so the example has no toggle. Dark sections
+  compose the primary scale (see the example's dark-surface
+  preview). A real dark mode is a future, deliberate token change.
+- The example is excluded from the published tarball by the
+  `files` allowlist; verify with `npm pack --dry-run` at the root.
+
 ## Entries
 
 | Import | What it is |
@@ -138,14 +187,20 @@ published, consumers pin the git commit:
 }
 ```
 
-Once published, switch the dependency to `"^0.1.0"` and drop the
-git pin.
+The theme package is the repo root, so the git pin needs no path
+fragment even though the repo is a monorepo; the example app is
+not part of the installed package. Re-pin to the newest commit
+whenever the theme changes. Once published, switch the dependency
+to `"^0.1.0"` and drop the git pin.
 
 ## Publishing (maintainer step)
 
+From the **repo root** (the theme package; `apps/example` is
+private and excluded by the `files` allowlist):
+
 ```sh
-npm test
-npm pack --dry-run   # sanity-check the file list
+pnpm build           # tests + example build
+npm pack --dry-run   # sanity-check the file list: theme only, no apps/
 npm publish --access public
 ```
 
