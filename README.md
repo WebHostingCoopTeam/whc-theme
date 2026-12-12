@@ -278,24 +278,23 @@ presets, so the three cannot drift silently.
 | Anything without Tailwind | — | `base.css` / `tokens.css` (+ `components.css` for chrome) |
 | React 18 or 19 apps | peer `react: ^18 \|\| ^19` | `react` + `chrome` entries (compiled JS, no `transpilePackages`) |
 
-## Installing (until published)
+## Installing
 
-This package is publish-ready but **not yet on npm**. Until it is
-published, consumers pin the git commit:
+Consumers pin the npm release with semver:
 
 ```json
 {
   "dependencies": {
-    "@webhostingcoop/whc-theme": "github:WebHostingCoopTeam/whc-theme#<full-commit-sha>"
+    "@webhostingcoop/whc-theme": "^0.1.1"
   }
 }
 ```
 
-The theme package is the repo root, so the git pin needs no path
-fragment even though the repo is a monorepo; the example app is
-not part of the installed package. Re-pin to the newest commit
-whenever the theme changes. Once published, switch the dependency
-to `"^0.1.0"` and drop the git pin.
+The theme package is the repo root, so a git pin
+(`github:WebHostingCoopTeam/whc-theme#<full-commit-sha>`) also
+works with no path fragment even though the repo is a monorepo;
+the example app is not part of the installed package. Prefer the
+npm semver pin.
 
 ## Publishing (maintainer step)
 
@@ -310,9 +309,8 @@ GitHub Actions → organization `WebHostingCoopTeam`, repository
 `whc-theme`, workflow filename `publish.yml`, and explicitly
 **allow `npm publish`** (new trusted-publisher configurations may
 default to staged publishing; direct publish must be allowed).
-Until that is configured the workflow is inert — it only runs on
-`v*` tags (or manual dispatch) and cannot publish without the
-trusted-publisher grant.
+The workflow only runs on `v*` tags (or manual dispatch) and
+cannot publish without the trusted-publisher grant.
 
 Then every release is:
 
@@ -331,10 +329,9 @@ explicitly). `apps/example` is private and excluded by the
 `files` allowlist — sanity-check any time with
 `npm pack --dry-run` at the root.
 
-Current version is `0.1.0`, so the first automated release is tag
-`v0.1.0`, pushed once the trusted publisher is configured. After
-that first publish, consumers switch their dependency from the
-git-SHA pin to `"^0.1.0"`.
+Current version is `0.1.1` — the first automated release, cut as
+tag `v0.1.1` to test trusted publishing. Consumers pin
+`"^0.1.1"`.
 
 ## Why components ship as compiled JS
 

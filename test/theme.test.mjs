@@ -34,7 +34,7 @@ const CONTRACT_VARS = [
 ];
 
 test("package.json scaffold defects are fixed", () => {
-  assert.equal(pkg.version, "0.1.0");
+  assert.equal(pkg.version, "0.1.1");
   assert.equal(pkg.license, "GPL-3.0-only");
   assert.equal(pkg.publishConfig.access, "public");
   assert.ok(!pkg.scripts.test.includes("pnpm test"), "test script must not recurse");
