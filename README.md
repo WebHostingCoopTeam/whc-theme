@@ -85,7 +85,7 @@ Notes:
 | --- | --- |
 | `@webhostingcoop/whc-theme/tailwind-v4.css` | **Primary entry.** Tailwind CSS v4 theme (`@theme`) + tokens. Imports `tailwindcss` itself. |
 | `@webhostingcoop/whc-theme/tokens.css` | Framework-agnostic `--whc-*` CSS custom properties on `:root`. |
-| `@webhostingcoop/whc-theme/base.css` | Minimal element defaults (body/headings/links/focus) built on the tokens. Imports `tokens.css`. |
+| `@webhostingcoop/whc-theme/base.css` | Minimal element defaults (body/headings/links/focus) built on the tokens. Imports `tokens.css` and `components.css`. |
 | `@webhostingcoop/whc-theme/tokens` | The same tokens as JS values (ESM + types), for canvas/SVG/meta `theme-color`. |
 | `@webhostingcoop/whc-theme/tailwind-preset` | Tailwind CSS v3 preset, for external / not-yet-migrated v3 consumers only. |
 | `@webhostingcoop/whc-theme/assets/*` | Logo SVGs: `new-logo.svg`, `new-footer-logo.svg`, `webhosting-coop-logo.svg`, `footer-logo.svg`, `whc.svg`. |
@@ -356,7 +356,7 @@ Consumers pin the npm release with semver:
 ```json
 {
   "dependencies": {
-    "@webhostingcoop/whc-theme": "^0.1.5"
+    "@webhostingcoop/whc-theme": "^0.1.6"
   }
 }
 ```
@@ -400,7 +400,10 @@ explicitly). `apps/example` is private and excluded by the
 `files` allowlist — sanity-check any time with
 `npm pack --dry-run` at the root.
 
-Current version is `0.1.5`. Consumers pin `"^0.1.5"` (the
+Current version is `0.1.6`. Consumers pin `"^0.1.6"` (0.1.6 is a
+bug-hunt patch: theme persistence hardening, layered component
+styles so utilities override the chrome, preset contrast fixes,
+dropdown/chooser accessibility, and a publish-workflow guard; the
 `hestia.css` HestiaCP mapping landed in 0.1.5; the `dev` site
 value and Dev cross-site link landed in 0.1.4; older consumers
 keep working and pick each up when they bump).

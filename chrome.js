@@ -25,7 +25,7 @@
  * `localNav` (or children) and they render alongside the unified nav.
  */
 
-import { createElement as h, useState } from "react";
+import { createElement as h, useEffect, useId, useRef, useState } from "react";
 
 import { ThemeChooser } from "./react.js";
 
@@ -116,13 +116,17 @@ function Logo({ site, logoSrc, footer = false }) {
       className: "whc-logo",
       href,
       "aria-label": "WebHosting.coop home",
-      "aria-current": site === "main" ? "page" : undefined,
     },
     logoSrc
       ? h("img", {
           className: footer ? "whc-logo-img whc-logo-img-footer" : "whc-logo-img",
           src: logoSrc,
           alt: "WebHosting.coop",
+          // Intrinsic ratio of the shipped logos (235x59 viewBox):
+          // reserves the box before load so the header/footer do
+          // not shift (CSS height + width:auto scale from it).
+          width: 235,
+          height: 59,
         })
       : h(Wordmark, { site }),
   );
@@ -136,7 +140,7 @@ function CrossSiteLinks({ site, className }) {
       "a",
       {
         href: WHC_TOWNHALL_HREF,
-        "aria-current": site === "townhall" ? "page" : undefined,
+        "aria-current": site === "townhall" ? "true" : undefined,
       },
       "Townhall",
     ),
@@ -144,7 +148,7 @@ function CrossSiteLinks({ site, className }) {
       "a",
       {
         href: WHC_BLOG_HREF,
-        "aria-current": site === "blog" ? "page" : undefined,
+        "aria-current": site === "blog" ? "true" : undefined,
       },
       "Blog",
     ),
@@ -152,7 +156,7 @@ function CrossSiteLinks({ site, className }) {
       "a",
       {
         href: WHC_DEV_HREF,
-        "aria-current": site === "dev" ? "page" : undefined,
+        "aria-current": site === "dev" ? "true" : undefined,
       },
       "Dev",
     ),
@@ -193,9 +197,10 @@ export function TopBar({ site = "main", className, showThemeChooser = false }) {
 }
 
 /**
- * Site header: logo, unified main nav + cross-site links, the
- * consumer's local nav slot, and the ThemeChooser. On narrow screens
- * the nav collapses behind a menu button.
+ * Site header: logo, unified main nav, the consumer's local nav
+ * slot, and the ThemeChooser (cross-site Townhall/Blog links live
+ * in the TopBar and Footer). On narrow screens the nav collapses
+ * behind a menu button.
  */
 export function Header({
   site = "main",
@@ -208,6 +213,46 @@ export function Header({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [companyOpen, setCompanyOpen] = useState(false);
+  const navId = useId();
+  const companyPanelId = useId();
+  const companyRef = useRef(null);
+  const companyButtonRef = useRef(null);
+  const menuButtonRef = useRef(null);
+
+  // The COMPANY panel is a disclosure driven by this state alone
+  // (hover opens via mouseenter below), so aria-expanded always
+  // matches what is visible — the old CSS :hover/:focus-within
+  // display rules showed the panel while aria-expanded was false,
+  // and on mobile the panel was always visible. Escape closes and
+  // refocuses the button; an outside pointer press closes.
+  useEffect(() => {
+    if (!companyOpen && !menuOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      if (companyOpen) {
+        setCompanyOpen(false);
+        if (companyButtonRef.current) companyButtonRef.current.focus();
+      } else if (menuOpen) {
+        setMenuOpen(false);
+        if (menuButtonRef.current) menuButtonRef.current.focus();
+      }
+    };
+    const onPointer = (event) => {
+      if (
+        companyOpen &&
+        companyRef.current &&
+        !companyRef.current.contains(event.target)
+      ) {
+        setCompanyOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+    };
+  }, [companyOpen, menuOpen]);
   const local = localNav ?? children;
   // With a companyNav slot, the unified About/Contact items move into
   // the COMPANY dropdown (the legacy grouping) instead of crowding the
@@ -229,8 +274,10 @@ export function Header({
         "button",
         {
           type: "button",
+          ref: menuButtonRef,
           className: "whc-header-menu-button",
           "aria-expanded": menuOpen,
+          "aria-controls": navId,
           "aria-label": menuOpen ? "Close navigation" : "Open navigation",
           onClick: () => setMenuOpen((value) => !value),
         },
@@ -239,6 +286,7 @@ export function Header({
       h(
         "nav",
         {
+          id: navId,
           className: menuOpen ? "whc-header-nav whc-header-nav-open" : "whc-header-nav",
           "aria-label": "Primary",
         },
@@ -254,17 +302,26 @@ export function Header({
           ? h(
               "span",
               {
+                ref: companyRef,
                 className: companyOpen
                   ? "whc-header-company whc-header-company-open"
                   : "whc-header-company",
+                onMouseEnter: () => setCompanyOpen(true),
+                onMouseLeave: (event) => {
+                  // Keep it open while keyboard focus is inside.
+                  if (!event.currentTarget.contains(document.activeElement)) {
+                    setCompanyOpen(false);
+                  }
+                },
               },
               h(
                 "button",
                 {
                   type: "button",
+                  ref: companyButtonRef,
                   className: "whc-header-company-button",
                   "aria-expanded": companyOpen,
-                  "aria-haspopup": "true",
+                  "aria-controls": companyPanelId,
                   onClick: () => setCompanyOpen((value) => !value),
                 },
                 "Company",
@@ -287,7 +344,7 @@ export function Header({
               ),
               h(
                 "span",
-                { className: "whc-header-company-panel" },
+                { id: companyPanelId, className: "whc-header-company-panel" },
                 companyItems.map((item) =>
                   h(
                     "a",
@@ -379,7 +436,7 @@ export function Footer({
           "a",
           {
             href: WHC_TOWNHALL_HREF,
-            "aria-current": site === "townhall" ? "page" : undefined,
+            "aria-current": site === "townhall" ? "true" : undefined,
           },
           "Townhall",
         ),
@@ -387,7 +444,7 @@ export function Footer({
           "a",
           {
             href: WHC_BLOG_HREF,
-            "aria-current": site === "blog" ? "page" : undefined,
+            "aria-current": site === "blog" ? "true" : undefined,
           },
           "Blog",
         ),
@@ -395,7 +452,7 @@ export function Footer({
           "a",
           {
             href: WHC_DEV_HREF,
-            "aria-current": site === "dev" ? "page" : undefined,
+            "aria-current": site === "dev" ? "true" : undefined,
           },
           "Dev docs",
         ),
@@ -411,7 +468,13 @@ export function Footer({
       { className: "whc-footer-legal-bar" },
       h(
         "div",
-        { className: "whc-chrome-inner whc-footer-legal" },
+        {
+          className: "whc-chrome-inner whc-footer-legal",
+          // The default copyright carries the current year, which
+          // can differ between server render and hydration at the
+          // year boundary / across timezones.
+          suppressHydrationWarning: true,
+        },
         copyright ?? `© ${year} WebHosting.coop — a member-owned cooperative.`,
       ),
     ),

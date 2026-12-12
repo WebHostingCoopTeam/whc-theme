@@ -220,9 +220,9 @@ and `text-primary-100` on dark keep their meaning everywhere.
 | Preset | Category | Dark | `--whc-bg` | `--whc-primary` | `--whc-accent` |
 | --- | --- | --- | --- | --- | --- |
 | `whc-light` — WHC Light | brand | no | #f8f7f4 | #0c719e | #efa649 |
-| `whc-dark` — WHC Dark | brand | yes | #06202f | #3d94ba | #efa649 |
+| `whc-dark` — WHC Dark | brand | yes | #06202f | #4aa3c7 | #efa649 |
 | `parchment` — Parchment | light | no | #f6efe3 | #0c719e | #d95d16 |
-| `solarized` — Solarized | light | no | #fdf6e3 | #268bd2 | #cb4b16 |
+| `solarized` — Solarized | light | no | #fdf6e3 | #1a6ca8 | #cb4b16 |
 | `oled` — OLED | dark | yes | #000000 | #3d94ba | #efa649 |
 | `copper-ember` — Copper Ember | dark | yes | #171210 | #d95d16 | #efa649 |
 
@@ -338,7 +338,7 @@ never changes with preset.
 - **Accent:** signal amber ground, black text (never white on amber); hover lightens to `accent-light`.
 - **Outline:** transparent/page ground, 2px harbor-blue border and text; hover fills `primary-50`.
 - **Pill:** deep-blue ground, 60px radius, for hero CTAs.
-- **Disabled:** primary at 50% opacity. **Focus:** 2px amber outline, 2px offset — everywhere, no exceptions.
+- **Disabled:** primary at 50% opacity. **Focus:** 2px outline, 2px offset — harbor blue on light grounds, lantern amber on deep grounds (amber alone is under 3:1 on the page ground).
 
 ### Cards / Containers
 
@@ -373,7 +373,7 @@ never changes with preset.
 
 - **Do** style through `--whc-*` tokens or the Tailwind utilities that resolve to them, so presets repaint your surface for free.
 - **Do** use the package chrome (`TopBar` / `Header` / `Footer`, correct `site` prop) and put site-specific items in the local-nav slot.
-- **Do** put black or deep-ink text on amber (`accent`), and white text only on harbor blues deep enough to carry it.
+- **Do** put black text on amber (`accent`) — deep ink fails AA on the parchment/solarized accents — and white text only on harbor blues deep enough to carry it.
 - **Do** load Raleway as `--font-raleway` and let `--whc-font-sans` do the rest.
 - **Do** include the no-FOUC `themeInitScript` in `<head>` and wrap the app in `ThemeProvider`, so the visitor's preset is right before first paint on every site.
 - **Do** keep this file and `tokens.css` in sync: change a token, change the frontmatter (tests enforce it), and note preset changes in the preset table.

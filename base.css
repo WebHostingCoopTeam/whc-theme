@@ -9,8 +9,13 @@
  * Deliberately small: element defaults plus the shared chrome.
  * Page/component styling beyond the chrome stays in each consumer.
  */
+/* Layer order must be declared before the imports pull in
+   components.css's @layer components, or base would win over it. */
+@layer base, components;
 @import "./tokens.css";
 @import "./components.css";
+
+@layer base {
 
 body {
   font-family: var(--whc-font-sans);
@@ -46,3 +51,5 @@ img {
   outline: 2px solid var(--whc-primary);
   outline-offset: 2px;
 }
+
+} /* @layer base */

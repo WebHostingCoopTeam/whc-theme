@@ -10,7 +10,15 @@
  * (after tokens.css / base.css, which define the variables).
  * Class names are whc- prefixed and are not a public styling API —
  * override via the tokens, or pass className for layout tweaks.
+ *
+ * Everything lives in @layer components: unlayered, these rules
+ * would beat Tailwind's layered utilities no matter the specificity,
+ * so a consumer's className="hidden"/"mt-4" on the chrome could
+ * never win. In the components layer, utilities and unlayered
+ * consumer styles override as expected (base.css declares the
+ * base-before-components order for non-Tailwind consumers).
  */
+@layer components {
 
 /* ---------- shared chrome layout ---------- */
 
@@ -49,7 +57,7 @@
 }
 
 .whc-wordmark-accent {
-  color: var(--whc-accent-500);
+  color: var(--whc-accent-600);
 }
 
 .whc-wordmark-site {
@@ -63,6 +71,10 @@
 
 .whc-footer .whc-wordmark {
   color: var(--whc-primary-50);
+}
+
+.whc-footer .whc-wordmark-accent {
+  color: var(--whc-accent-light);
 }
 
 /* ---------- top bar ---------- */
@@ -174,17 +186,11 @@
   box-shadow: inset 0 -3px 0 var(--whc-accent);
 }
 
-.whc-header-cross,
 .whc-header-local {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1.25rem;
-}
-
-.whc-header-cross {
-  padding-left: 1.25rem;
-  border-left: 1px solid var(--whc-border);
 }
 
 .whc-header-chooser {
@@ -206,11 +212,6 @@
 
   .whc-header-nav-open {
     display: flex;
-  }
-
-  .whc-header-cross {
-    padding-left: 0;
-    border-left: none;
   }
 
   .whc-header-chooser {
@@ -281,11 +282,6 @@
 .whc-footer-nav a:focus-visible {
   color: var(--whc-accent-light);
   text-decoration: underline;
-}
-
-.whc-footer-local {
-  display: grid;
-  gap: 0.375rem;
 }
 
 .whc-footer-legal {
@@ -389,7 +385,7 @@
 .whc-chooser-tab-active {
   background: var(--whc-primary);
   border-color: var(--whc-primary);
-  color: #ffffff;
+  color: var(--whc-bg);
 }
 
 .whc-chooser-grid {
@@ -454,28 +450,33 @@
 }
 
 /* Focus visibility across all chrome/chooser controls. */
-.whc-topbar a:focus-visible,
 .whc-header a:focus-visible,
 .whc-header button:focus-visible,
-.whc-footer a:focus-visible,
 .whc-chooser button:focus-visible {
-  outline: 2px solid var(--whc-accent);
+  outline: 2px solid var(--whc-primary);
+  outline-offset: 2px;
+}
+
+.whc-topbar a:focus-visible,
+.whc-topbar button:focus-visible,
+.whc-footer a:focus-visible {
+  outline: 2px solid var(--whc-accent-light);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .whc-chooser-panel,
-  .whc-header-nav {
+  .whc-header-nav,
+  .whc-header-company-chevron {
     transition: none;
   }
 }
 
 /* ---------- polish pass: legacy main-site chrome intent ---------- */
 .whc-chrome-inner { max-width: 80rem; }
-.whc-topbar { background: linear-gradient(90deg, var(--whc-primary-deep), var(--whc-primary)); }
 .whc-topbar-coop { font-weight: 600; }
 .whc-topbar-login {
-  background: var(--whc-accent); color: var(--whc-primary-deep) !important;
+  background: var(--whc-accent); color: #000000 !important;
   padding: 0.2rem 1rem; border-radius: var(--whc-radius-pill); font-weight: 800;
 }
 .whc-topbar-login:hover { filter: brightness(1.08); text-decoration: none; }
@@ -498,12 +499,10 @@
   .whc-header-inner { flex-wrap: wrap; }
   .whc-header-nav { flex-wrap: wrap; white-space: normal; }
 }
-.whc-footer { background: linear-gradient(180deg, var(--whc-primary-dark), var(--whc-primary-deep)); }
 @media (min-width: 640px) {
   .whc-footer-grid { grid-template-columns: 1.5fr 0.8fr 1.7fr; }
 }
 .whc-footer-heading { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.875rem; }
-.whc-footer-local { grid-template-columns: 1fr 1fr; column-gap: 1.5rem; }
 .whc-footer-social { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
 .whc-footer-social a {
   display: inline-flex; padding: 0.5rem; border: 1px solid rgb(255 255 255 / 0.35);
@@ -530,7 +529,6 @@
 .whc-header-company-button:hover,
 .whc-header-company-button:focus-visible { color: var(--whc-primary); }
 .whc-header-company-chevron { transition: transform 0.15s ease; }
-.whc-header-company:hover .whc-header-company-chevron,
 .whc-header-company-open .whc-header-company-chevron { transform: rotate(180deg); }
 .whc-header-company-panel {
   position: absolute; right: 0; top: calc(100% + 0.6rem); z-index: 60;
@@ -538,8 +536,6 @@
   background: var(--whc-bg); border: 1px solid var(--whc-border);
   border-radius: var(--whc-radius-lg); box-shadow: var(--whc-shadow);
 }
-.whc-header-company:hover .whc-header-company-panel,
-.whc-header-company:focus-within .whc-header-company-panel,
 .whc-header-company-open .whc-header-company-panel { display: grid; }
 .whc-header-company-panel a {
   padding: 0.45rem 0.7rem; border-radius: var(--whc-radius);
@@ -552,9 +548,10 @@
 @media (max-width: 767px) {
   .whc-header-company { flex-direction: column; align-items: flex-start; }
   .whc-header-company-panel {
-    position: static; display: grid; min-width: 0; padding: 0 0 0 1rem;
+    position: static; min-width: 0; padding: 0 0 0 1rem;
     border: none; box-shadow: none; background: transparent;
   }
+  .whc-header-company-open .whc-header-company-panel { display: grid; }
   .whc-header-company-chevron { display: none; }
 }
 /* Legacy blue grid texture over the deep footer surface. */
@@ -562,7 +559,7 @@
   background:
     repeating-linear-gradient(0deg, rgb(255 255 255 / 0.055) 0 1px, transparent 1px 28px),
     repeating-linear-gradient(90deg, rgb(255 255 255 / 0.055) 0 1px, transparent 1px 28px),
-    linear-gradient(180deg, var(--whc-primary-dark), var(--whc-primary-deep));
+    var(--whc-primary-deep);
 }
 /* Community links: one balanced two-column grid. */
 .whc-footer-nav-community { grid-template-columns: 1fr 1fr; column-gap: 1.5rem; }
@@ -576,7 +573,8 @@
   display: flex; flex-wrap: wrap; gap: 0.25rem 2rem;
   align-items: center; justify-content: space-between;
 }
-.whc-footer-legal-links { margin-left: auto; text-align: right; }
 .whc-footer-legal a { color: var(--whc-primary-100); text-decoration: none; }
 .whc-footer-legal a:hover,
 .whc-footer-legal a:focus-visible { color: var(--whc-accent-light); text-decoration: underline; }
+
+} /* @layer components */

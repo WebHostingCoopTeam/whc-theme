@@ -35,7 +35,7 @@ const RADIUS = {
 };
 
 /** Every --whc-* token a preset must define (mirrors tokens.css). */
-export const THEME_TOKEN_NAMES = [
+export const THEME_TOKEN_NAMES = Object.freeze([
   "--whc-primary", "--whc-primary-dark", "--whc-primary-deep",
   "--whc-primary-light", "--whc-accent", "--whc-accent-light",
   "--whc-ink", "--whc-text", "--whc-muted", "--whc-bg",
@@ -50,7 +50,7 @@ export const THEME_TOKEN_NAMES = [
   "--whc-accent-900",
   "--whc-radius", "--whc-radius-lg", "--whc-radius-pill",
   "--whc-shadow", "--whc-gradient",
-];
+]);
 
 const SCALE_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
 
@@ -131,7 +131,9 @@ export const themePresets = Object.freeze([
     category: "brand",
     isDark: true,
     named: {
-      primary: "#3d94ba", primaryDark: "#0c719e", primaryDeep: "#041824",
+      // primary lightened from primary-400 #3d94ba (4.14:1 on surface)
+      // so links/checks on surface clear WCAG AA 4.5:1.
+      primary: "#4aa3c7", primaryDark: "#0c719e", primaryDeep: "#041824",
       primaryLight: "#68b2de", accent: "#efa649", accentLight: "#fad35c",
       ink: "#eaf4f9", text: "#d7e6ee", muted: "#9db8c6",
       bg: "#06202f", surface: "#0a2e42", border: "#16455e",
@@ -147,8 +149,8 @@ export const themePresets = Object.freeze([
     named: {
       primary: "#0c719e", primaryDark: "#083f59", primaryDeep: "#003c5a",
       primaryLight: "#056c92", accent: "#d95d16", accentLight: "#efa649",
-      ink: "#16425c", text: "#3d3830", muted: "#7a6f5d",
-      bg: "#f6efe3", surface: "#f1e7d3", border: "#ddcdb0",
+      ink: "#16425c", text: "#3d3830", muted: "#6e6350",
+      bg: "#f6efe3", surface: "#f3ead8", border: "#ddcdb0",
     },
     radius: {
       "--whc-radius": "0.5rem",
@@ -164,9 +166,14 @@ export const themePresets = Object.freeze([
     category: "light",
     isDark: false,
     named: {
-      primary: "#268bd2", primaryDark: "#1a6ca8", primaryDeep: "#073642",
-      primaryLight: "#3aa0dc", accent: "#cb4b16", accentLight: "#e07b39",
-      ink: "#073642", text: "#586e75", muted: "#839496",
+      // Named tokens darkened from canonical Solarized (#268bd2 /
+      // #586e75 / #839496 are 3.41 / 4.39-on-surface / 2.93:1) so
+      // link, body, and muted text clear WCAG AA 4.5:1 on bg+surface;
+      // the scales below keep the canonical ramp. accentLight is
+      // lightened so hover links on primary-deep clear 4.5:1.
+      primary: "#1a6ca8", primaryDark: "#1a6ca8", primaryDeep: "#073642",
+      primaryLight: "#3aa0dc", accent: "#cb4b16", accentLight: "#e8934f",
+      ink: "#073642", text: "#4e626a", muted: "#55686f",
       bg: "#fdf6e3", surface: "#eee8d5", border: "#d8cfb4",
     },
     primaryScale: [
@@ -237,13 +244,19 @@ export function getThemeById(id) {
 export function applyThemeVariables(presetOrId, root) {
   const preset =
     typeof presetOrId === "string" ? getThemeById(presetOrId) : presetOrId;
-  if (!preset) return undefined;
+  if (!preset || typeof preset.colors !== "object" || preset.colors === null) {
+    return undefined;
+  }
   const element =
     root ??
     (typeof document !== "undefined" ? document.documentElement : undefined);
   if (!element) return preset;
   for (const [name, value] of Object.entries(preset.colors)) {
-    element.style.setProperty(name, value);
+    // Skip non-string values: setProperty would coerce them to the
+    // literal "undefined"/"null" token and poison the variable.
+    if (typeof value === "string" && element.style?.setProperty) {
+      element.style.setProperty(name, value);
+    }
   }
   if (element.classList) {
     if (typeof element.classList.toggle === "function") {
@@ -259,16 +272,20 @@ export function applyThemeVariables(presetOrId, root) {
   } else if (element.dataset) {
     element.dataset.theme = preset.id;
   }
-  element.style.colorScheme = preset.isDark ? "dark" : "light";
+  if (element.style) {
+    element.style.colorScheme = preset.isDark ? "dark" : "light";
+  }
   return preset;
 }
 
 /** True for webhosting.coop and any subdomain of it. */
 export function isWebHostingCoopHost(hostname) {
-  return (
-    hostname === "webhosting.coop" ||
-    (typeof hostname === "string" && hostname.endsWith(".webhosting.coop"))
-  );
+  if (typeof hostname !== "string") return false;
+  // Hostnames are case-insensitive and may carry a trailing root dot;
+  // window.location.hostname normalizes case but not the dot, and
+  // injected envs (SSR, tests) may carry either.
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  return host === "webhosting.coop" || host.endsWith(".webhosting.coop");
 }
 
 /** Cookie Domain for a host, or null when the cookie must not be shared. */
@@ -299,10 +316,14 @@ export function parseThemeCookie(cookieString) {
   for (const part of String(cookieString).split(";")) {
     const [rawName, ...rest] = part.split("=");
     if (rawName.trim() === THEME_COOKIE_NAME) {
+      const value = rest.join("=").trim();
+      // An empty first occurrence (expired/host-only shadow) must not
+      // mask a later Domain cookie with the real value.
+      if (!value) continue;
       try {
-        return decodeURIComponent(rest.join("=").trim());
+        return decodeURIComponent(value);
       } catch {
-        return rest.join("=").trim();
+        return value;
       }
     }
   }
@@ -321,27 +342,48 @@ export function resolveInitialThemeId({ storedId, prefersDark } = {}) {
 function browserEnv(env) {
   if (env) return env;
   if (typeof window === "undefined") return undefined;
+  // Accessing window.localStorage itself throws in sandboxed iframes
+  // and some blocked-storage contexts; resolve it defensively so
+  // read/persist degrade to "unavailable" instead of throwing.
+  let storage;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = undefined;
+  }
+  let cookieValue = "";
+  try {
+    cookieValue = typeof document !== "undefined" ? document.cookie : "";
+  } catch {
+    cookieValue = "";
+  }
   return {
     hostname: window.location.hostname,
     protocol: window.location.protocol,
-    cookie: typeof document !== "undefined" ? document.cookie : "",
+    cookie: cookieValue,
     setCookie: (value) => {
       document.cookie = value;
     },
-    storage: window.localStorage,
+    storage,
   };
 }
 
 /**
- * Read the persisted theme id, if any: cookie first (the cross-site
- * source of truth on WHC hosts), then localStorage. Invalid or
- * unavailable storage yields undefined rather than throwing.
+ * Read the persisted theme id, if any: on WHC hosts the cookie is
+ * the cross-site source of truth (localStorage is the fallback); on
+ * other hosts localStorage is the store and a foreign/stale
+ * whc-theme cookie must not shadow it (persist writes localStorage
+ * there, so a cookie-first read would make selections not stick).
+ * With no hostname (SSR reading a Cookie header) the cookie is read.
+ * Invalid or unavailable storage yields undefined rather than throwing.
  */
 export function readStoredThemeId(env) {
   const resolved = browserEnv(env);
   if (!resolved) return undefined;
-  const fromCookie = parseThemeCookie(resolved.cookie);
-  if (fromCookie && getThemeById(fromCookie)) return fromCookie;
+  if (!resolved.hostname || isWebHostingCoopHost(resolved.hostname)) {
+    const fromCookie = parseThemeCookie(resolved.cookie);
+    if (fromCookie && getThemeById(fromCookie)) return fromCookie;
+  }
   try {
     const fromStorage = resolved.storage?.getItem(THEME_STORAGE_KEY);
     if (fromStorage && getThemeById(fromStorage)) return fromStorage;
@@ -361,12 +403,28 @@ export function persistThemeId(themeId, env) {
   const resolved = browserEnv(env);
   if (!resolved || !getThemeById(themeId)) return undefined;
   if (isWebHostingCoopHost(resolved.hostname)) {
-    resolved.setCookie(
-      serializeThemeCookie(themeId, resolved.hostname, {
-        secure: resolved.protocol === "https:",
-      }),
-    );
-    return "cookie";
+    try {
+      if (typeof resolved.setCookie !== "function") {
+        throw new Error("setCookie unavailable");
+      }
+      resolved.setCookie(
+        serializeThemeCookie(themeId, resolved.hostname, {
+          secure: resolved.protocol === "https:",
+        }),
+      );
+      // Drop any stale localStorage choice so it cannot resurrect
+      // an old theme if the cookie later expires or is cleared.
+      try {
+        resolved.storage?.removeItem?.(THEME_STORAGE_KEY);
+      } catch {
+        /* best effort */
+      }
+      return "cookie";
+    } catch {
+      // Cookie write unavailable/blocked: fall through to
+      // localStorage so the choice still sticks on this origin
+      // (readStoredThemeId checks it after the cookie).
+    }
   }
   try {
     resolved.storage?.setItem(THEME_STORAGE_KEY, themeId);
@@ -400,7 +458,12 @@ function buildThemeInitScript() {
     `var names=${JSON.stringify(THEME_TOKEN_NAMES)};` +
     `var themes=${JSON.stringify(data)};` +
     "var id=null;" +
-    `var m=document.cookie.match(/(?:^|;\\s*)${THEME_COOKIE_NAME}=([^;]*)/);` +
+    // The cookie is authoritative only on WHC hosts; elsewhere a
+    // stale whc-theme cookie must not shadow localStorage (mirrors
+    // readStoredThemeId). Hostname is case-insensitive, root dot ok.
+    "var host=((window.location&&window.location.hostname)||'').toLowerCase().replace(/\\.$/,'');" +
+    "var whc=host==='webhosting.coop'||host.slice(-16)==='.webhosting.coop';" +
+    `var m=whc?document.cookie.match(/(?:^|;\\s*)${THEME_COOKIE_NAME}=([^;]*)/):null;` +
     "if(m){try{id=decodeURIComponent(m[1])}catch(e){id=m[1]}}" +
     "if(!id||!themes[id]){try{id=window.localStorage.getItem(" +
     JSON.stringify(THEME_STORAGE_KEY) +

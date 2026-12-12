@@ -23,11 +23,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
 
 import {
+  THEME_STORAGE_KEY,
   applyThemeVariables,
   getThemeById,
   persistThemeId,
@@ -37,6 +39,18 @@ import {
 } from "./presets.js";
 
 export const ThemeContext = createContext(null);
+
+// Standalone choosers (no provider) and choosers outside a provider
+// subtree still have to agree with each other on the same page:
+// every selection broadcasts, standalone choosers listen. The
+// storage event only fires in *other* tabs, so it cannot do this.
+const THEME_CHANGE_EVENT = "whc-theme-change";
+
+function broadcastThemeChange(id) {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new window.CustomEvent(THEME_CHANGE_EVENT, { detail: id }));
+  }
+}
 
 /** Access the active theme; must be called under <ThemeProvider>. */
 export function useTheme() {
@@ -87,11 +101,24 @@ export function ThemeProvider({ children, onThemeChange }) {
   useEffect(() => {
     // Keep tabs in sync where localStorage is the persistence layer.
     if (typeof window === "undefined") return undefined;
-    const onStorage = () => {
+    const onStorage = (event) => {
+      // Ignore unrelated keys (event.key is null only for clear()).
+      if (event && event.key !== null && event.key !== THEME_STORAGE_KEY) {
+        return;
+      }
       const id = readStoredThemeId();
       if (id) {
         applyThemeVariables(id);
         setThemeId(id);
+      } else {
+        // The stored choice was removed in another tab: mirror the
+        // first-visit resolution instead of keeping a stale theme.
+        const prefersDark =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const fallback = resolveInitialThemeId({ prefersDark });
+        applyThemeVariables(fallback);
+        setThemeId(fallback);
       }
     };
     window.addEventListener("storage", onStorage);
@@ -105,6 +132,7 @@ export function ThemeProvider({ children, onThemeChange }) {
       applyThemeVariables(preset);
       persistThemeId(preset.id);
       setThemeId(preset.id);
+      broadcastThemeChange(preset.id);
       if (onThemeChange) onThemeChange(preset);
     },
     [onThemeChange],
@@ -207,9 +235,42 @@ export function ThemeChooser({ className, label = "Theme" }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("all");
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const panelId = useId();
+  // Closing via Escape / the close button unmounts the focused
+  // element; return focus to the trigger instead of dropping it
+  // to <body>. Outside-click dismissal leaves focus where the
+  // pointer put it.
+  const closeAndRefocus = useCallback(() => {
+    setOpen(false);
+    if (triggerRef.current) triggerRef.current.focus();
+  }, []);
 
   useEffect(() => {
-    if (!context) setStandaloneId(initialThemeId());
+    if (context) return undefined;
+    setStandaloneId(initialThemeId());
+    // Sync with other standalone choosers on this page and with
+    // picks made in other tabs (storage) — without this, a TopBar
+    // chooser and a Header chooser show different active themes.
+    const onChange = (event) => {
+      if (event.detail && getThemeById(event.detail)) {
+        setStandaloneId(event.detail);
+      }
+    };
+    const onStorage = (event) => {
+      if (event && event.key !== null && event.key !== THEME_STORAGE_KEY) return;
+      const id = readStoredThemeId();
+      if (id) {
+        applyThemeVariables(id);
+        setStandaloneId(id);
+      }
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, onChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+      window.removeEventListener("storage", onStorage);
+    };
     // Only on mount: afterwards the provider (or this component's own
     // select handler) owns the state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,7 +279,7 @@ export function ThemeChooser({ className, label = "Theme" }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") closeAndRefocus();
     };
     const onPointer = (event) => {
       if (rootRef.current && !rootRef.current.contains(event.target)) {
@@ -231,7 +292,7 @@ export function ThemeChooser({ className, label = "Theme" }) {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onPointer);
     };
-  }, [open]);
+  }, [open, closeAndRefocus]);
 
   const activeId = context ? context.themeId : standaloneId;
   const active = getThemeById(activeId) ?? themePresets[0];
@@ -244,6 +305,7 @@ export function ThemeChooser({ className, label = "Theme" }) {
       applyThemeVariables(preset);
       persistThemeId(preset.id);
       setStandaloneId(preset.id);
+      broadcastThemeChange(preset.id);
     }
   };
   const visible =
@@ -261,9 +323,13 @@ export function ThemeChooser({ className, label = "Theme" }) {
       "button",
       {
         type: "button",
+        ref: triggerRef,
         className: "whc-chooser-button",
         "aria-haspopup": "dialog",
         "aria-expanded": open,
+        // Panel is unmounted while closed; only reference it
+        // when it exists.
+        "aria-controls": open ? panelId : undefined,
         "aria-label": `${label}: ${active.name}. Change theme`,
         onClick: () => setOpen((value) => !value),
       },
@@ -274,6 +340,7 @@ export function ThemeChooser({ className, label = "Theme" }) {
       ? h(
           "div",
           {
+            id: panelId,
             className: "whc-chooser-panel",
             role: "dialog",
             "aria-label": "Choose a theme",
@@ -288,7 +355,7 @@ export function ThemeChooser({ className, label = "Theme" }) {
                 type: "button",
                 className: "whc-chooser-close",
                 "aria-label": "Close theme chooser",
-                onClick: () => setOpen(false),
+                onClick: closeAndRefocus,
               },
               "×",
             ),
