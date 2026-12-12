@@ -175,11 +175,20 @@ test("persistence: persist-on-select, cookie on WHC hosts, localStorage elsewher
   assert.equal(readStoredThemeId(otherEnv), "parchment");
   assert.equal(persistThemeId("nope", otherEnv), undefined);
 
-  // Cookie wins over localStorage; invalid values are ignored.
+  // On WHC hosts the cookie wins over localStorage; invalid values
+  // are ignored. On other hosts localStorage is the store: a stale
+  // whc-theme cookie must not shadow it, or selections (which
+  // persist to localStorage there) would not stick.
   assert.equal(
-    readStoredThemeId({ ...otherEnv, cookie: "whc-theme=oled" }),
+    readStoredThemeId({ ...whcEnv, cookie: "whc-theme=oled" }),
     "oled",
   );
+  assert.equal(
+    readStoredThemeId({ ...otherEnv, cookie: "whc-theme=oled" }),
+    "parchment",
+  );
+  // No hostname (SSR reading a Cookie header): cookie is read.
+  assert.equal(readStoredThemeId({ cookie: "whc-theme=oled" }), "oled");
   assert.equal(
     readStoredThemeId({ ...otherEnv, cookie: "whc-theme=bogus" }),
     "parchment",
@@ -203,10 +212,16 @@ test("no-FOUC init script applies the stored preset before paint", () => {
   }
   assert.ok(!themeInitScript.includes("</script"), "script must be inline-safe");
 
-  const run = ({ cookie = "", stored = null, prefersDark = false }) => {
+  const run = ({
+    cookie = "",
+    stored = null,
+    prefersDark = false,
+    hostname = "blog.webhosting.coop",
+  }) => {
     const element = fakeRoot();
     const fakeDocument = { cookie, documentElement: element };
     const fakeWindow = {
+      location: { hostname },
       localStorage: { getItem: () => stored },
       matchMedia: () => ({ matches: prefersDark }),
     };
@@ -225,6 +240,14 @@ test("no-FOUC init script applies the stored preset before paint", () => {
   const fallback = run({ stored: "bogus" });
   assert.equal(fallback.attrs["data-theme"], "whc-light");
   assert.ok(!fallback.classes.has("dark"));
+
+  // Off WHC hosts a stale cookie must not shadow localStorage.
+  const shadowed = run({
+    cookie: "whc-theme=oled",
+    stored: "parchment",
+    hostname: "example.com",
+  });
+  assert.equal(shadowed.attrs["data-theme"], "parchment");
 });
 
 test("react/chrome entries are compiled JS with types and a React peer", () => {
@@ -330,4 +353,111 @@ test("npm publishing is OIDC trusted publishing, no token secret", () => {
     "trusted publishing matches on the exact repository URL",
   );
   assert.equal(pkg.publishConfig.access, "public");
+});
+
+
+test("persistence: host normalization, empty-cookie shadowing, fallbacks", () => {
+  assert.ok(isWebHostingCoopHost("Blog.WebHosting.Coop"));
+  assert.ok(isWebHostingCoopHost("webhosting.coop."));
+  assert.ok(isWebHostingCoopHost("townhall.webhosting.coop."));
+  assert.ok(!isWebHostingCoopHost(undefined));
+  assert.ok(!isWebHostingCoopHost("webhosting.coop.evil.com."));
+  assert.equal(parseThemeCookie("whc-theme=; whc-theme=oled"), "oled");
+  assert.ok(Object.isFrozen(THEME_TOKEN_NAMES));
+
+  // WHC persist clears a stale localStorage choice.
+  const removed = [];
+  const store = new Map([["whc-theme", "oled"]]);
+  const whcEnv = {
+    hostname: "blog.webhosting.coop",
+    protocol: "https:",
+    cookie: "",
+    setCookie: () => {},
+    storage: {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+      removeItem: (k) => removed.push(k),
+    },
+  };
+  assert.equal(persistThemeId("parchment", whcEnv), "cookie");
+  assert.deepEqual(removed, ["whc-theme"]);
+
+  // Cookie write unavailable on a WHC host: localStorage fallback,
+  // no throw (previously TypeError: setCookie is not a function).
+  assert.equal(
+    persistThemeId("oled", { ...whcEnv, setCookie: undefined }),
+    "localStorage",
+  );
+  assert.equal(store.get("whc-theme"), "oled");
+  assert.equal(
+    persistThemeId("oled", {
+      hostname: "blog.webhosting.coop",
+      protocol: "https:",
+      setCookie: () => { throw new Error("blocked"); },
+      storage: null,
+    }),
+    undefined,
+  );
+});
+
+test("applyThemeVariables rejects malformed presets without poisoning vars", () => {
+  const element = fakeRoot();
+  assert.equal(applyThemeVariables({ id: "x" }, element), undefined);
+  assert.equal(applyThemeVariables(null, element), undefined);
+  const applied = applyThemeVariables(
+    { id: "custom", isDark: false, colors: { "--whc-bg": undefined, "--whc-text": "red" } },
+    element,
+  );
+  assert.equal(applied.id, "custom");
+  assert.deepEqual(element.vars, { "--whc-text": "red" });
+});
+
+function contrastRatio(fg, bg) {
+  const lum = (hex) => {
+    const c = hex.replace("#", "");
+    const rgb = [0, 2, 4]
+      .map((i) => parseInt(c.substr(i, 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test("presets: text/link/chrome pairs clear WCAG AA in every preset", () => {
+  // [foreground, background, minimum] — token names or literal hex
+  // for the fixed chrome grounds (login pill black text, wordmark).
+  const pairs = [
+    ["--whc-text", "--whc-bg", 4.5],
+    ["--whc-text", "--whc-surface", 4.5],
+    ["--whc-ink", "--whc-bg", 4.5],
+    ["--whc-ink", "--whc-surface", 4.5],
+    ["--whc-muted", "--whc-bg", 4.5],
+    ["--whc-muted", "--whc-surface", 4.5],
+    ["--whc-primary", "--whc-bg", 4.5],
+    ["--whc-primary", "--whc-surface", 4.5],
+    // Chrome on the solid primary-deep topbar/footer ground.
+    ["--whc-primary-100", "--whc-primary-deep", 4.5],
+    ["--whc-primary-200", "--whc-primary-deep", 4.5],
+    ["--whc-accent-light", "--whc-primary-deep", 4.5],
+    // Login pill: black text on accent. Chooser active tab: bg on
+    // primary. Wordmark ".coop": accent-600, large text (3:1).
+    ["#000000", "--whc-accent", 4.5],
+    ["--whc-bg", "--whc-primary", 4.5],
+    ["--whc-accent-600", "--whc-bg", 3],
+    // Focus outlines (non-text, 3:1): primary on page grounds,
+    // accent-light on the deep grounds (pair above at 4.5).
+    ["--whc-primary", "--whc-surface", 3],
+  ];
+  for (const preset of themePresets) {
+    for (const [fg, bg, min] of pairs) {
+      const f = fg.startsWith("#") ? fg : preset.colors[fg];
+      const b = bg.startsWith("#") ? bg : preset.colors[bg];
+      const ratio = contrastRatio(f, b);
+      assert.ok(
+        ratio >= min,
+        `${preset.id} ${fg} (${f}) on ${bg} (${b}) = ${ratio.toFixed(2)} < ${min}`,
+      );
+    }
+  }
 });

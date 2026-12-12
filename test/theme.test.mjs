@@ -34,7 +34,7 @@ const CONTRACT_VARS = [
 ];
 
 test("package.json scaffold defects are fixed", () => {
-  assert.equal(pkg.version, "0.1.5");
+  assert.equal(pkg.version, "0.1.6");
   assert.equal(pkg.license, "GPL-3.0-only");
   assert.equal(pkg.publishConfig.access, "public");
   assert.ok(!pkg.scripts.test.includes("pnpm test"), "test script must not recurse");
@@ -171,4 +171,24 @@ test("files allowlist keeps the example and workspace files out of the tarball",
     assert.ok(entry !== "pnpm-workspace.yaml" && entry !== "pnpm-lock.yaml");
     assert.ok(existsSync(join(root, entry)), `files entry ${entry} missing`);
   }
+});
+
+
+test("components/base styles are layered so utilities can override chrome", () => {
+  const components = read("components.css");
+  assert.match(components, /@layer components \{/);
+  // Solid deep grounds, not gradients that fail AA at the light end.
+  assert.ok(!components.includes("linear-gradient(90deg, var(--whc-primary-deep), var(--whc-primary))"));
+  assert.ok(!components.includes("var(--whc-primary-dark), var(--whc-primary-deep)"));
+  const base = read("base.css");
+  const order = base.indexOf("@layer base, components;");
+  assert.ok(order !== -1 && order < base.indexOf('@import "./components.css"'),
+    "base.css must declare layer order before importing components");
+  assert.match(base, /@layer base \{/);
+});
+
+test("README install pin matches package version", () => {
+  const readme = read("README.md");
+  assert.ok(readme.includes(`"^${pkg.version}"`), "README pin must match package.json version");
+  assert.ok(readme.includes(`Current version is \`${pkg.version}\``));
 });

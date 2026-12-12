@@ -21,7 +21,7 @@ export declare const THEME_STORAGE_KEY: string;
 export declare const THEME_COOKIE_MAX_AGE: number;
 export declare const DEFAULT_LIGHT_THEME_ID: string;
 export declare const DEFAULT_DARK_THEME_ID: string;
-export declare const THEME_TOKEN_NAMES: string[];
+export declare const THEME_TOKEN_NAMES: readonly string[];
 
 export declare const themePresets: readonly ThemePreset[];
 export declare const presets: readonly ThemePreset[];
@@ -63,6 +63,7 @@ export interface ThemePersistenceEnv {
   storage?: {
     getItem: (key: string) => string | null;
     setItem: (key: string, value: string) => void;
+    removeItem?: (key: string) => void;
   } | null;
 }
 

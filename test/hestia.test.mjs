@@ -66,7 +66,7 @@ test("hestia mapping rides --whc-* tokens with brand fallbacks", () => {
     "--color-text-link-hover": "--whc-primary-dark",
     "--color-text-heading": "--whc-ink",
     "--color-background": "--whc-bg",
-    "--alert-info-color": "--whc-primary",
+    "--alert-info-color": "--whc-primary-dark",
     "--icon-color-blue": "--whc-primary",
     "--chart-label-color": "--whc-muted",
     "--border-radius-base": "--whc-radius",
@@ -128,5 +128,21 @@ test("hestia text colours meet WCAG AA on the WHC background", () => {
   for (const name of ["--alert-info-color", "--alert-danger-color", "--alert-success-color"]) {
     const ratio = contrast("#ffffff", resolvedHex(vars, name));
     assert.ok(ratio >= 4.5, `white on ${name} is ${ratio.toFixed(2)}:1, want ≥4.5:1`);
+  }
+});
+
+test("hestia alert-info carries white text in every preset", async () => {
+  // Presets recolour the panel live; dark presets lighten
+  // --whc-primary for text on dark grounds, so a mapping that
+  // puts white text on primary fails AA there (2.9:1 whc-dark).
+  const { themePresets } = await import("../presets.js");
+  const vars = cssVars(hestiaCss);
+  const token = vars["--alert-info-color"].match(/var\((--whc-[a-z-]+),/)[1];
+  for (const preset of themePresets) {
+    const ratio = contrast("#ffffff", preset.colors[token]);
+    assert.ok(
+      ratio >= 4.5,
+      `white on ${token} (${preset.id}) is ${ratio.toFixed(2)}:1, want ≥4.5:1`,
+    );
   }
 });

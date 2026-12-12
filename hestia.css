@@ -55,7 +55,10 @@
   --alert-border-color: var(--whc-border, #d4e2ea);
   --alert-box-shadow: var(--whc-shadow, 0 10px 30px rgb(0 60 90 / 0.18));
   --alert-text-shadow: 0 1px rgb(0 60 90 / 0.45);
-  --alert-info-color: var(--whc-primary, #0c719e);
+  /* primary-dark, not primary: dark presets lighten primary for
+     text on dark grounds, where white-on-primary drops to 2.9:1;
+     primary-dark carries white at >=5.3:1 in every preset. */
+  --alert-info-color: var(--whc-primary-dark, #083f59);
   --alert-danger-color: #c0392b;
   --alert-success-color: #2e7d32;
 
