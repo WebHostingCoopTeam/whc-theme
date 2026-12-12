@@ -1,0 +1,332 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  THEME_TOKEN_NAMES,
+  applyThemeVariables,
+  cookieDomainForHost,
+  getThemeById,
+  isWebHostingCoopHost,
+  parseThemeCookie,
+  persistThemeId,
+  readStoredThemeId,
+  resolveInitialThemeId,
+  serializeThemeCookie,
+  themeInitScript,
+  themePresets,
+} from "../presets.js";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (name) => readFileSync(join(root, name), "utf8");
+const pkg = JSON.parse(read("package.json"));
+
+function tokensCssVars() {
+  const vars = {};
+  for (const match of read("tokens.css").matchAll(/(--whc-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    vars[match[1]] = match[2].trim();
+  }
+  return vars;
+}
+
+test("presets: the six WHC presets with categories and dark flags", () => {
+  assert.deepEqual(
+    themePresets.map((p) => [p.id, p.category, p.isDark]),
+    [
+      ["whc-light", "brand", false],
+      ["whc-dark", "brand", true],
+      ["parchment", "light", false],
+      ["solarized", "light", false],
+      ["oled", "dark", true],
+      ["copper-ember", "dark", true],
+    ],
+  );
+  for (const preset of themePresets) {
+    assert.ok(preset.name && preset.description, `${preset.id} needs name/description`);
+  }
+  assert.equal(getThemeById("oled").name, "OLED");
+  assert.equal(getThemeById("nope"), undefined);
+});
+
+test("presets: every preset is a full --whc-* token set, no stale vars", () => {
+  const cssVars = tokensCssVars();
+  assert.deepEqual(
+    [...THEME_TOKEN_NAMES].sort(),
+    Object.keys(cssVars).sort(),
+    "THEME_TOKEN_NAMES must mirror tokens.css exactly",
+  );
+  for (const preset of themePresets) {
+    assert.deepEqual(
+      Object.keys(preset.colors).sort(),
+      [...THEME_TOKEN_NAMES].sort(),
+      `${preset.id} must define every token and nothing else`,
+    );
+    for (const [name, value] of Object.entries(preset.colors)) {
+      assert.ok(value && value.length > 0, `${preset.id} ${name} is empty`);
+    }
+  }
+  // Brand light is exactly tokens.css.
+  assert.deepEqual({ ...getThemeById("whc-light").colors }, cssVars);
+  // OLED is actually black; copper-ember is led by the blog copper.
+  assert.equal(getThemeById("oled").colors["--whc-bg"], "#000000");
+  assert.equal(getThemeById("copper-ember").colors["--whc-primary-light"], "#f58220");
+});
+
+function fakeRoot() {
+  const vars = {};
+  const classes = new Set();
+  const attrs = {};
+  return {
+    vars,
+    classes,
+    attrs,
+    style: {
+      setProperty: (name, value) => {
+        vars[name] = value;
+      },
+      colorScheme: "",
+    },
+    classList: {
+      toggle: (name, force) => {
+        if (force) classes.add(name);
+        else classes.delete(name);
+      },
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+    },
+    setAttribute: (name, value) => {
+      attrs[name] = value;
+    },
+  };
+}
+
+test("applyThemeVariables sets vars, dark class, data-theme, color-scheme", () => {
+  const element = fakeRoot();
+  const applied = applyThemeVariables("whc-dark", element);
+  assert.equal(applied.id, "whc-dark");
+  assert.equal(element.vars["--whc-bg"], "#06202f");
+  assert.equal(Object.keys(element.vars).length, THEME_TOKEN_NAMES.length);
+  assert.ok(element.classes.has("dark"));
+  assert.equal(element.attrs["data-theme"], "whc-dark");
+  assert.equal(element.style.colorScheme, "dark");
+
+  applyThemeVariables(getThemeById("parchment"), element);
+  assert.equal(element.vars["--whc-bg"], "#f6efe3");
+  assert.ok(!element.classes.has("dark"), "switching to light removes .dark");
+  assert.equal(element.attrs["data-theme"], "parchment");
+  assert.equal(element.style.colorScheme, "light");
+
+  assert.equal(applyThemeVariables("nope", element), undefined);
+  assert.equal(element.attrs["data-theme"], "parchment", "unknown id applies nothing");
+});
+
+test("persistence: cookie domain only for webhosting.coop hosts", () => {
+  assert.ok(isWebHostingCoopHost("webhosting.coop"));
+  assert.ok(isWebHostingCoopHost("townhall.webhosting.coop"));
+  assert.ok(isWebHostingCoopHost("blog.webhosting.coop"));
+  assert.ok(!isWebHostingCoopHost("example.com"));
+  assert.ok(!isWebHostingCoopHost("notwebhosting.coop"));
+  assert.ok(!isWebHostingCoopHost("webhosting.coop.evil.com"));
+  assert.equal(cookieDomainForHost("blog.webhosting.coop"), ".webhosting.coop");
+  assert.equal(cookieDomainForHost("localhost"), null);
+
+  const cookie = serializeThemeCookie("oled", "townhall.webhosting.coop", { secure: true });
+  assert.match(cookie, /^whc-theme=oled;/);
+  assert.match(cookie, /Domain=\.webhosting\.coop/);
+  assert.match(cookie, /Path=\//);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.match(cookie, /Secure/);
+  assert.equal(parseThemeCookie("other=1; whc-theme=copper-ember; x=y"), "copper-ember");
+  assert.equal(parseThemeCookie(""), undefined);
+});
+
+test("persistence: persist-on-select, cookie on WHC hosts, localStorage elsewhere", () => {
+  let cookieWritten;
+  const whcEnv = {
+    hostname: "blog.webhosting.coop",
+    protocol: "https:",
+    cookie: "",
+    setCookie: (value) => {
+      cookieWritten = value;
+    },
+    storage: {
+      getItem: () => null,
+      setItem: () => assert.fail("WHC hosts must use the cookie, not localStorage"),
+    },
+  };
+  assert.equal(persistThemeId("solarized", whcEnv), "cookie");
+  assert.match(cookieWritten, /whc-theme=solarized/);
+  assert.match(cookieWritten, /Domain=\.webhosting\.coop/);
+
+  const store = new Map();
+  const otherEnv = {
+    hostname: "localhost",
+    protocol: "http:",
+    cookie: "",
+    setCookie: () => assert.fail("non-WHC hosts must not set the shared cookie"),
+    storage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, value),
+    },
+  };
+  assert.equal(persistThemeId("parchment", otherEnv), "localStorage");
+  assert.equal(readStoredThemeId(otherEnv), "parchment");
+  assert.equal(persistThemeId("nope", otherEnv), undefined);
+
+  // Cookie wins over localStorage; invalid values are ignored.
+  assert.equal(
+    readStoredThemeId({ ...otherEnv, cookie: "whc-theme=oled" }),
+    "oled",
+  );
+  assert.equal(
+    readStoredThemeId({ ...otherEnv, cookie: "whc-theme=bogus" }),
+    "parchment",
+  );
+});
+
+test("first visit: stored choice wins, else prefers-color-scheme", () => {
+  assert.equal(resolveInitialThemeId({ storedId: "oled", prefersDark: false }), "oled");
+  assert.equal(resolveInitialThemeId({ storedId: "bogus", prefersDark: true }), "whc-dark");
+  assert.equal(resolveInitialThemeId({ prefersDark: true }), "whc-dark");
+  assert.equal(resolveInitialThemeId({ prefersDark: false }), "whc-light");
+  assert.equal(resolveInitialThemeId(), "whc-light");
+});
+
+test("no-FOUC init script applies the stored preset before paint", () => {
+  assert.match(themeInitScript, /prefers-color-scheme: dark/);
+  assert.match(themeInitScript, /localStorage/);
+  assert.match(themeInitScript, /data-theme/);
+  for (const preset of themePresets) {
+    assert.ok(themeInitScript.includes(`"${preset.id}"`), `script missing ${preset.id}`);
+  }
+  assert.ok(!themeInitScript.includes("</script"), "script must be inline-safe");
+
+  const run = ({ cookie = "", stored = null, prefersDark = false }) => {
+    const element = fakeRoot();
+    const fakeDocument = { cookie, documentElement: element };
+    const fakeWindow = {
+      localStorage: { getItem: () => stored },
+      matchMedia: () => ({ matches: prefersDark }),
+    };
+    new Function("document", "window", themeInitScript)(fakeDocument, fakeWindow);
+    return element;
+  };
+
+  const fromCookie = run({ cookie: "whc-theme=oled" });
+  assert.equal(fromCookie.vars["--whc-bg"], "#000000");
+  assert.ok(fromCookie.classes.has("dark"));
+  assert.equal(fromCookie.attrs["data-theme"], "oled");
+
+  const fromOs = run({ prefersDark: true });
+  assert.equal(fromOs.attrs["data-theme"], "whc-dark");
+
+  const fallback = run({ stored: "bogus" });
+  assert.equal(fallback.attrs["data-theme"], "whc-light");
+  assert.ok(!fallback.classes.has("dark"));
+});
+
+test("react/chrome entries are compiled JS with types and a React peer", () => {
+  for (const entry of ["./presets", "./react", "./chrome", "./components.css"]) {
+    assert.ok(entry in pkg.exports, `exports missing ${entry}`);
+  }
+  assert.equal(pkg.peerDependencies.react, "^18.0.0 || ^19.0.0");
+  for (const file of ["react.js", "chrome.js"]) {
+    const source = read(file);
+    assert.ok(source.startsWith('"use client";'), `${file} must open with "use client"`);
+    assert.ok(!/from\s+"react";[\s\S]*</.test(source.split("createElement")[0]), file);
+  }
+  // No JSX in the shipped components: consumers need no transpilePackages.
+  for (const file of ["react.js", "chrome.js"]) {
+    assert.ok(!/return\s*\(\s*</.test(read(file)), `${file} contains JSX`);
+  }
+  assert.match(read("react.d.ts"), /ThemeProvider/);
+  assert.match(read("react.d.ts"), /ThemeChooser/);
+  assert.match(read("chrome.d.ts"), /WhcSite/);
+  assert.match(read("presets.d.ts"), /ThemePreset/);
+});
+
+test("tailwind v4 dark variant is keyed to the .dark class; components.css rides along", () => {
+  const css = read("tailwind-v4.css");
+  assert.match(css, /@custom-variant dark \(&:where\(\.dark, \.dark \*\)\);/);
+  assert.match(css, /@import "\.\/components\.css";/);
+  assert.match(read("base.css"), /@import "\.\/components\.css";/);
+  const components = read("components.css");
+  for (const selector of [".whc-topbar", ".whc-header", ".whc-footer", ".whc-chooser-panel"]) {
+    assert.ok(components.includes(selector), `components.css missing ${selector}`);
+  }
+  assert.match(components, /var\(--whc-primary\)/);
+});
+
+test("chrome carries the unified cross-site links and no stale subdomains", () => {
+  const chrome = read("chrome.js");
+  for (const expected of [
+    "https://townhall.webhosting.coop",
+    "https://blog.webhosting.coop",
+    "https://dashboard.webhosting.coop/index.php/login",
+    "855.512.2667",
+    "tel:+18555122667",
+    '"/hosting"',
+    '"/membership"',
+    '"/about"',
+    '"/contact"',
+    "ThemeChooser",
+  ]) {
+    assert.ok(chrome.includes(expected), `chrome.js missing ${expected}`);
+  }
+  for (const file of ["chrome.js", "react.js", "presets.js", "README.md", "DESIGN.md"]) {
+    assert.ok(!read(file).includes("tech." + "webhosting.coop"), `${file} references a stale subdomain`);
+  }
+});
+
+test("DESIGN.md frontmatter tokens match tokens.css and sections are canonical", () => {
+  const design = read("DESIGN.md");
+  const frontmatter = design.split("---")[1];
+  const cssVars = tokensCssVars();
+  const colorLines = [...frontmatter.matchAll(/^  ([a-z0-9-]+): "(#[0-9a-f]{6})"$/gm)];
+  assert.ok(colorLines.length >= 32, `expected 32+ frontmatter colors, got ${colorLines.length}`);
+  for (const [, name, value] of colorLines) {
+    assert.equal(cssVars[`--whc-${name}`], value, `DESIGN.md colors.${name} != tokens.css`);
+  }
+  const sections = [
+    "## Overview", "## Colors", "## Typography", "## Layout",
+    "## Elevation & Depth", "## Shapes", "## Components", "## Do's and Don'ts",
+  ];
+  let last = -1;
+  for (const section of sections) {
+    const index = design.indexOf(`\n${section}\n`);
+    assert.ok(index > last, `DESIGN.md section ${section} missing or out of order`);
+    last = index;
+  }
+  for (const preset of themePresets) {
+    assert.ok(design.includes(preset.id), `DESIGN.md must document preset ${preset.id}`);
+    assert.ok(
+      design.includes(preset.colors["--whc-bg"]),
+      `DESIGN.md must carry ${preset.id} bg value`,
+    );
+  }
+  const sidecar = JSON.parse(read(".impeccable/design.json"));
+  assert.equal(sidecar.schemaVersion, 2);
+  assert.ok(sidecar.components.length >= 5);
+  assert.ok(sidecar.narrative.northStar);
+});
+
+test("npm publishing is OIDC trusted publishing, no token secret", () => {
+  const workflow = read(".github/workflows/publish.yml");
+  assert.match(workflow, /tags:\s*\n\s*- "v\*"/);
+  assert.match(workflow, /id-token: write/);
+  assert.match(workflow, /contents: read/);
+  assert.match(workflow, /node-version: 24/);
+  assert.match(workflow, /registry-url: https:\/\/registry\.npmjs\.org/);
+  assert.match(workflow, /package-manager-cache: false/);
+  assert.match(workflow, /npm publish --access public/);
+  assert.ok(!workflow.includes("NPM" + "_TOKEN"), "no npm token secret");
+  assert.ok(!workflow.includes("NODE_AUTH" + "_TOKEN"), "no auth token secret");
+  assert.equal(
+    pkg.repository.url,
+    "https://github.com/WebHostingCoopTeam/whc-theme",
+    "trusted publishing matches on the exact repository URL",
+  );
+  assert.equal(pkg.publishConfig.access, "public");
+});

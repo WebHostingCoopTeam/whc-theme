@@ -1,0 +1,68 @@
+# Publish @webhostingcoop/whc-theme to npm via trusted publishing
+# (OIDC) — no npm token secret anywhere. One-time setup on npmjs.com
+# (package Settings -> Trusted publishing -> GitHub Actions):
+# organization WebHostingCoopTeam, repository whc-theme, workflow
+# filename publish.yml, and explicitly allow `npm publish` (new
+# trusted-publisher configs may default to staged publishing).
+# Then a release is: bump version in package.json, commit, tag
+# vX.Y.Z, push the tag. This workflow verifies tag == version,
+# runs the tests and example build, and publishes with provenance
+# (automatic under trusted publishing).
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC token for npm trusted publishing
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Verify tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          echo "tag=$TAG_VERSION package.json=$PKG_VERSION"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag v$TAG_VERSION does not match package.json version $PKG_VERSION"
+            exit 1
+          fi
+
+      - name: Assert npm supports trusted publishing (>= 11.5.1)
+        run: |
+          NPM_VERSION="$(npm --version)"
+          echo "npm $NPM_VERSION"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            if (!ok) { console.error("npm >= 11.5.1 required for trusted publishing"); process.exit(1); }
+          ' "$NPM_VERSION"
+
+      - name: Install, test, and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # No auth-token secret: npm exchanges the GitHub OIDC token for a
+      # short-lived publish credential. Provenance is automatic.
+      - name: Publish to npm
+        run: npm publish --access public

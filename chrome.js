@@ -1,0 +1,304 @@
+"use client";
+
+/**
+ * @webhostingcoop/whc-theme — cross-site chrome (TopBar / Header /
+ * Footer) shared by webhosting.coop, Townhall, and the blog so the
+ * three sites present one navigation, one phone number, one login
+ * link, and the same theme chooser.
+ *
+ * Shipped as compiled JS (React.createElement, no JSX/TS syntax) with
+ * types in chrome.d.ts — no transpilePackages needed. Styling is
+ * components.css on the --whc-* tokens (already imported by
+ * tailwind-v4.css; non-Tailwind consumers import components.css), so
+ * the chrome repaints with whichever preset is active. Icons are
+ * inline SVG; there are no icon-library dependencies.
+ *
+ * The logo is passed in, because asset URL handling belongs to the
+ * consumer's bundler:
+ *   import logo from "@webhostingcoop/whc-theme/assets/new-logo.svg";
+ *   import footerLogo from "@webhostingcoop/whc-theme/assets/new-footer-logo.svg";
+ *   <Header site="blog" logoSrc={logo.src} />
+ *   <Footer site="blog" logoSrc={footerLogo.src} />
+ * Without logoSrc a text wordmark is rendered instead.
+ *
+ * Local navigation stays local: pass site-specific items as
+ * `localNav` (or children) and they render alongside the unified nav.
+ */
+
+import { createElement as h, useState } from "react";
+
+import { ThemeChooser } from "./react.js";
+
+export const WHC_PHONE_DISPLAY = "855.512.2667";
+export const WHC_PHONE_HREF = "tel:+18555122667";
+export const WHC_LOGIN_HREF = "https://dashboard.webhosting.coop/index.php/login";
+export const WHC_MAIN_ORIGIN = "https://webhosting.coop";
+export const WHC_TOWNHALL_HREF = "https://townhall.webhosting.coop";
+export const WHC_BLOG_HREF = "https://blog.webhosting.coop";
+
+/** Unified main-site navigation (paths on webhosting.coop). */
+export const WHC_MAIN_NAV = Object.freeze([
+  Object.freeze({ label: "Hosting", path: "/hosting" }),
+  Object.freeze({ label: "Membership", path: "/membership" }),
+  Object.freeze({ label: "About", path: "/about" }),
+  Object.freeze({ label: "Contact", path: "/contact" }),
+]);
+
+export const WHC_SITES = Object.freeze(["main", "townhall", "blog", "example"]);
+
+function mainHref(site, path) {
+  // On the main site keep links relative; everywhere else they cross
+  // to webhosting.coop.
+  return site === "main" ? path : `${WHC_MAIN_ORIGIN}${path}`;
+}
+
+function PhoneIcon() {
+  return h(
+    "svg",
+    {
+      className: "whc-chrome-icon",
+      viewBox: "0 0 24 24",
+      width: 14,
+      height: 14,
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 2,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": true,
+    },
+    h("path", {
+      d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z",
+    }),
+  );
+}
+
+function MenuIcon() {
+  return h(
+    "svg",
+    {
+      className: "whc-chrome-icon",
+      viewBox: "0 0 24 24",
+      width: 20,
+      height: 20,
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 2,
+      strokeLinecap: "round",
+      "aria-hidden": true,
+    },
+    h("path", { d: "M4 6h16M4 12h16M4 18h16" }),
+  );
+}
+
+function Wordmark({ site }) {
+  return h(
+    "span",
+    { className: "whc-wordmark" },
+    "WebHosting",
+    h("span", { className: "whc-wordmark-accent" }, ".coop"),
+    site && site !== "main"
+      ? h("span", { className: "whc-wordmark-site" }, site)
+      : null,
+  );
+}
+
+function Logo({ site, logoSrc, footer = false }) {
+  const href = site === "main" ? "/" : WHC_MAIN_ORIGIN;
+  return h(
+    "a",
+    {
+      className: "whc-logo",
+      href,
+      "aria-label": "WebHosting.coop home",
+      "aria-current": site === "main" ? "page" : undefined,
+    },
+    logoSrc
+      ? h("img", {
+          className: footer ? "whc-logo-img whc-logo-img-footer" : "whc-logo-img",
+          src: logoSrc,
+          alt: "WebHosting.coop",
+        })
+      : h(Wordmark, { site }),
+  );
+}
+
+function CrossSiteLinks({ site, className }) {
+  return h(
+    "span",
+    { className },
+    h(
+      "a",
+      {
+        href: WHC_TOWNHALL_HREF,
+        "aria-current": site === "townhall" ? "page" : undefined,
+      },
+      "Townhall",
+    ),
+    h(
+      "a",
+      {
+        href: WHC_BLOG_HREF,
+        "aria-current": site === "blog" ? "page" : undefined,
+      },
+      "Blog",
+    ),
+  );
+}
+
+/**
+ * Slim utility bar above the header: phone, cross-site links, and the
+ * dashboard login. Same on every WHC site.
+ */
+export function TopBar({ site = "main", className }) {
+  return h(
+    "div",
+    { className: className ? `whc-topbar ${className}` : "whc-topbar" },
+    h(
+      "div",
+      { className: "whc-chrome-inner whc-topbar-inner" },
+      h(
+        "a",
+        { className: "whc-topbar-phone", href: WHC_PHONE_HREF },
+        h(PhoneIcon),
+        WHC_PHONE_DISPLAY,
+      ),
+      h(
+        "nav",
+        { className: "whc-topbar-nav", "aria-label": "WebHosting.coop sites" },
+        h(CrossSiteLinks, { site, className: "whc-topbar-links" }),
+        h("a", { className: "whc-topbar-login", href: WHC_LOGIN_HREF }, "Dashboard login"),
+      ),
+    ),
+  );
+}
+
+/**
+ * Site header: logo, unified main nav + cross-site links, the
+ * consumer's local nav slot, and the ThemeChooser. On narrow screens
+ * the nav collapses behind a menu button.
+ */
+export function Header({
+  site = "main",
+  logoSrc,
+  localNav,
+  children,
+  showThemeChooser = true,
+  className,
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const local = localNav ?? children;
+  return h(
+    "header",
+    { className: className ? `whc-header ${className}` : "whc-header" },
+    h(
+      "div",
+      { className: "whc-chrome-inner whc-header-inner" },
+      h(Logo, { site, logoSrc }),
+      h(
+        "button",
+        {
+          type: "button",
+          className: "whc-header-menu-button",
+          "aria-expanded": menuOpen,
+          "aria-label": menuOpen ? "Close navigation" : "Open navigation",
+          onClick: () => setMenuOpen((value) => !value),
+        },
+        h(MenuIcon),
+      ),
+      h(
+        "nav",
+        {
+          className: menuOpen ? "whc-header-nav whc-header-nav-open" : "whc-header-nav",
+          "aria-label": "Primary",
+        },
+        WHC_MAIN_NAV.map((item) =>
+          h(
+            "a",
+            { key: item.path, href: mainHref(site, item.path) },
+            item.label,
+          ),
+        ),
+        h(CrossSiteLinks, { site, className: "whc-header-cross" }),
+        local ? h("span", { className: "whc-header-local" }, local) : null,
+      ),
+      showThemeChooser ? h(ThemeChooser, { className: "whc-header-chooser" }) : null,
+    ),
+  );
+}
+
+/**
+ * Site footer: logo + cooperative blurb, unified nav, cross-site
+ * links, phone, and dashboard login, on the deep brand surface.
+ */
+export function Footer({
+  site = "main",
+  logoSrc,
+  localNav,
+  children,
+  copyright,
+  className,
+}) {
+  const local = localNav ?? children;
+  const year = new Date().getFullYear();
+  return h(
+    "footer",
+    { className: className ? `whc-footer ${className}` : "whc-footer" },
+    h(
+      "div",
+      { className: "whc-chrome-inner whc-footer-grid" },
+      h(
+        "div",
+        { className: "whc-footer-brand" },
+        h(Logo, { site, logoSrc, footer: true }),
+        h(
+          "p",
+          { className: "whc-footer-blurb" },
+          "Member-owned web hosting, run cooperatively.",
+        ),
+        h(
+          "a",
+          { className: "whc-footer-phone", href: WHC_PHONE_HREF },
+          h(PhoneIcon),
+          WHC_PHONE_DISPLAY,
+        ),
+      ),
+      h(
+        "nav",
+        { className: "whc-footer-nav", "aria-label": "Footer" },
+        h("span", { className: "whc-footer-heading" }, "WebHosting.coop"),
+        WHC_MAIN_NAV.map((item) =>
+          h("a", { key: item.path, href: mainHref(site, item.path) }, item.label),
+        ),
+      ),
+      h(
+        "nav",
+        { className: "whc-footer-nav", "aria-label": "More from the co-op" },
+        h("span", { className: "whc-footer-heading" }, "Community"),
+        h(
+          "a",
+          {
+            href: WHC_TOWNHALL_HREF,
+            "aria-current": site === "townhall" ? "page" : undefined,
+          },
+          "Townhall",
+        ),
+        h(
+          "a",
+          {
+            href: WHC_BLOG_HREF,
+            "aria-current": site === "blog" ? "page" : undefined,
+          },
+          "Blog",
+        ),
+        h("a", { href: WHC_LOGIN_HREF }, "Dashboard login"),
+        local ? h("span", { className: "whc-footer-local" }, local) : null,
+      ),
+    ),
+    h(
+      "div",
+      { className: "whc-chrome-inner whc-footer-legal" },
+      copyright ?? `© ${year} WebHosting.coop — a member-owned cooperative.`,
+    ),
+  );
+}

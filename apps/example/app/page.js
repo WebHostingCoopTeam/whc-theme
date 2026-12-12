@@ -1,6 +1,8 @@
 import Image from "next/image";
 
 import tokens, { accent, colors, primary } from "@webhostingcoop/whc-theme/tokens";
+import { themePresets } from "@webhostingcoop/whc-theme/presets";
+import { Footer, Header, TopBar } from "@webhostingcoop/whc-theme/chrome";
 import footerLogo from "@webhostingcoop/whc-theme/assets/new-footer-logo.svg";
 import logo from "@webhostingcoop/whc-theme/assets/new-logo.svg";
 import oldFooterLogo from "@webhostingcoop/whc-theme/assets/footer-logo.svg";
@@ -13,6 +15,12 @@ import whcMark from "@webhostingcoop/whc-theme/assets/whc.svg";
  * generates them and CSS token edits repaint live); the hex labels
  * come from the JS tokens, which the root test suite cross-checks
  * against tokens.css — edit both, `pnpm test` catches drift.
+ *
+ * The TopBar/Header/Footer are the package chrome (site="example",
+ * local nav passed as the slot) and the header carries the real
+ * ThemeChooser — pick a preset and the whole page, specimens
+ * included, repaints from the --whc-* variables. Layout wraps the
+ * page in ThemeProvider and stamps the no-FOUC init script.
  */
 
 const NAMED = [
@@ -53,6 +61,7 @@ const LOGOS = [
 ];
 
 const NAV = [
+  ["Presets", "#presets"],
   ["Palette", "#palette"],
   ["Typography", "#typography"],
   ["Controls", "#controls"],
@@ -73,7 +82,7 @@ function Section({ id, title, children }) {
 
 function Swatch({ label, token, value, className }) {
   return (
-    <div className="overflow-hidden rounded-whc-lg border border-line bg-white">
+    <div className="overflow-hidden rounded-whc-lg border border-line bg-bg">
       <div className={`h-16 ${className}`} />
       <div className="px-3 py-2 text-xs leading-5">
         <div className="font-bold text-ink">{label}</div>
@@ -87,39 +96,24 @@ function Swatch({ label, token, value, className }) {
 }
 
 const inputClass =
-  "w-full rounded-whc border border-line bg-white px-3 py-2 text-body " +
+  "w-full rounded-whc border border-line bg-bg px-3 py-2 text-body " +
   "placeholder:text-muted focus:border-primary focus:outline-2 focus:outline-primary";
 
 export default function Page() {
   return (
     <>
-      {/* Topbar mock */}
-      <div className="bg-primary-deep px-6 py-2 text-sm text-white">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap gap-x-6 gap-y-1">
-          <span>topbar · bg-primary-deep</span>
-          <a className="text-accent-light hover:text-accent" href="#palette">
-            topbar link · text-accent-light
+      {/* Cross-site chrome from the package (site="example"); the
+          specimen anchors are the local-nav slot. */}
+      <TopBar site="example" />
+      <Header
+        site="example"
+        logoSrc={logo.src}
+        localNav={NAV.map(([label, href]) => (
+          <a key={href} href={href}>
+            {label}
           </a>
-          <span className="text-primary-200">muted on dark · text-primary-200</span>
-        </div>
-      </div>
-
-      {/* Header mock */}
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-8 gap-y-3 px-6 py-4">
-          <Image src={logo} alt="WebHosting.coop logo (assets/new-logo.svg)" className="h-10 w-auto" priority />
-          <nav className="flex flex-wrap gap-x-5 gap-y-1 font-semibold">
-            {NAV.map(([label, href]) => (
-              <a key={href} href={href} className="text-primary hover:text-primary-dark">
-                {label}
-              </a>
-            ))}
-          </nav>
-          <span className="ml-auto text-sm text-muted">
-            header · bg-surface / border-line
-          </span>
-        </div>
-      </header>
+        ))}
+      />
 
       <main>
         <div className="mx-auto w-full max-w-5xl px-6 pt-10">
@@ -127,7 +121,10 @@ export default function Page() {
             @webhostingcoop/whc-theme — example
           </h1>
           <p className="mt-3 max-w-3xl text-body">
-            Barebones specimens for theming locally. Edit{" "}
+            Barebones specimens for theming locally, under the real
+            cross-site chrome. Use the theme chooser in the header to
+            preview every preset; the choice persists (cookie on
+            *.webhosting.coop, localStorage here). Edit{" "}
             <code className="rounded-whc bg-surface px-1">tokens.css</code> or{" "}
             <code className="rounded-whc bg-surface px-1">tailwind-v4.css</code>{" "}
             at the repo root and this page hot-reloads. Page:{" "}
@@ -136,6 +133,56 @@ export default function Page() {
             <span className="font-mono">font-sans</span> (Raleway).
           </p>
         </div>
+
+        <Section id="presets" title="Theme presets — pick one in the header chooser">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {themePresets.map((preset) => (
+              <div
+                key={preset.id}
+                className="rounded-whc-lg border border-line bg-surface p-5"
+              >
+                <div
+                  className="mb-3 flex h-10 overflow-hidden rounded-whc border border-line"
+                  aria-hidden="true"
+                >
+                  {["--whc-bg", "--whc-surface", "--whc-primary", "--whc-accent"].map(
+                    (token) => (
+                      <span
+                        key={token}
+                        className="flex-1"
+                        style={{ background: preset.colors[token] }}
+                      />
+                    ),
+                  )}
+                </div>
+                <h3 className="font-bold text-ink">
+                  {preset.name}{" "}
+                  <span className="font-mono text-xs font-normal text-muted">
+                    {preset.id}
+                  </span>
+                </h3>
+                <p className="mt-1 text-sm text-muted">{preset.description}</p>
+                <p className="mt-2 text-xs text-muted">
+                  {preset.isDark ? "Dark" : "Light"} · {preset.category} · bg{" "}
+                  {preset.colors["--whc-bg"]} · primary{" "}
+                  {preset.colors["--whc-primary"]} · accent{" "}
+                  {preset.colors["--whc-accent"]}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-whc-lg border border-line bg-surface p-5 text-body dark:bg-primary-900 dark:text-primary-100">
+            <strong>dark: variant specimen.</strong> This box is{" "}
+            <span className="font-mono text-sm">bg-surface text-body</span> in
+            light presets and{" "}
+            <span className="font-mono text-sm">
+              dark:bg-primary-900 dark:text-primary-100
+            </span>{" "}
+            when a dark preset adds the <span className="font-mono text-sm">.dark</span>{" "}
+            class to &lt;html&gt; — the variant follows the chosen preset, not
+            the OS setting.
+          </div>
+        </Section>
 
         <Section id="palette" title="Palette — named tokens">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -270,10 +317,10 @@ export default function Page() {
 
         <Section id="cards" title="Cards, sections, radii & shadow">
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-whc-lg border border-line bg-white p-5 shadow-whc">
+            <div className="rounded-whc-lg border border-line bg-bg p-5 shadow-whc">
               <h3 className="font-bold text-ink">Card</h3>
               <p className="mt-1 text-sm text-muted">
-                bg-white · border-line · rounded-whc-lg ({tokens.radius.whcLg}) · shadow-whc
+                bg-bg · border-line · rounded-whc-lg ({tokens.radius.whcLg}) · shadow-whc
               </p>
             </div>
             <div className="rounded-whc-lg border border-line bg-surface p-5">
@@ -306,7 +353,7 @@ export default function Page() {
             <div className="rounded-whc-pill bg-primary-100 px-4 py-3 text-sm text-ink">
               rounded-whc-pill · {tokens.radius.pill}
             </div>
-            <div className="rounded-whc-lg bg-white px-4 py-3 text-sm text-ink shadow-whc">
+            <div className="rounded-whc-lg bg-bg px-4 py-3 text-sm text-ink shadow-whc">
               shadow-whc · {tokens.shadow}
             </div>
           </div>
@@ -342,43 +389,26 @@ export default function Page() {
             </button>
           </div>
           <p className="mt-4 text-sm text-muted">
-            The theme has <strong>no dark-mode tokens or variant in
-            v0.1.0</strong> — there is no toggle here because there is
-            nothing to toggle. Dark sections compose the existing
-            primary scale, as above. Adding a real dark mode means new{" "}
-            <span className="font-mono">--whc-*</span> values under a
-            selector in tokens.css; that is a deliberate future change,
-            not an example-app hack.
+            Dark sections still compose the primary scale, as above —
+            and now there is also a real dark mode: the WHC Dark, OLED,
+            and Copper Ember presets rewrite every{" "}
+            <span className="font-mono">--whc-*</span> token and add the{" "}
+            <span className="font-mono">.dark</span> class that the{" "}
+            <span className="font-mono">dark:</span> variant keys off.
+            Try them in the header chooser.
           </p>
         </Section>
       </main>
 
-      {/* Footer mock */}
-      <footer className="bg-primary-deep px-6 py-10 text-white">
-        <div className="mx-auto grid w-full max-w-5xl gap-8 sm:grid-cols-3">
-          <div>
-            <Image src={footerLogo} alt="WebHosting.coop footer logo (assets/new-footer-logo.svg)" className="h-10 w-auto" />
-            <p className="mt-3 text-sm text-primary-200">
-              footer · bg-primary-deep · text-primary-200
-            </p>
-          </div>
-          <nav className="grid content-start gap-1">
-            <span className="font-bold">Footer nav</span>
-            {NAV.map(([label, href]) => (
-              <a key={href} href={href} className="text-primary-100 hover:text-accent-light">
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="grid content-start gap-1 text-sm">
-            <span className="font-bold">Footer column</span>
-            <span className="text-primary-200">muted on dark</span>
-            <a href="#palette" className="text-accent-light hover:text-accent">
-              accent link
-            </a>
-          </div>
-        </div>
-      </footer>
+      <Footer
+        site="example"
+        logoSrc={footerLogo.src}
+        localNav={NAV.map(([label, href]) => (
+          <a key={href} href={href}>
+            {label}
+          </a>
+        ))}
+      />
     </>
   );
 }

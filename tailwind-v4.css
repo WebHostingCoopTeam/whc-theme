@@ -19,9 +19,20 @@
  * names; --color-body / --color-line are aliases kept for
  * consumers that adopted them first. Both resolve to the same
  * --whc-* token.
+ *
+ * Presets: applyThemeVariables (presets entry) rewrites the --whc-*
+ * variables on <html> and toggles the `dark` class, so every utility
+ * above repaints per preset. The dark: variant is keyed to that
+ * class (not prefers-color-scheme) via @custom-variant below, so
+ * `dark:bg-surface` follows the visitor's chosen preset. The
+ * prebuilt component styles (ThemeChooser, TopBar/Header/Footer)
+ * ride along via components.css — no extra import needed.
  */
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./components.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-primary: var(--whc-primary);

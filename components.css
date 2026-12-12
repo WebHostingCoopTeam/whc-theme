@@ -1,0 +1,471 @@
+/*
+ * @webhostingcoop/whc-theme — styles for the prebuilt components
+ * (ThemeChooser from react.js; TopBar/Header/Footer from chrome.js).
+ *
+ * Everything is driven by the --whc-* tokens, so the chrome repaints
+ * with whichever preset applyThemeVariables has set. tailwind-v4.css
+ * imports this file, so Tailwind consumers get it with their one
+ * import; non-Tailwind consumers add:
+ *   @import "@webhostingcoop/whc-theme/components.css";
+ * (after tokens.css / base.css, which define the variables).
+ * Class names are whc- prefixed and are not a public styling API —
+ * override via the tokens, or pass className for layout tweaks.
+ */
+
+/* ---------- shared chrome layout ---------- */
+
+.whc-chrome-inner {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+  box-sizing: border-box;
+}
+
+.whc-chrome-icon {
+  flex: none;
+  vertical-align: -0.125em;
+}
+
+.whc-logo {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.whc-logo-img {
+  height: 2.5rem;
+  width: auto;
+  max-width: 100%;
+}
+
+.whc-wordmark {
+  font-family: var(--whc-font-sans);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--whc-ink);
+  white-space: nowrap;
+}
+
+.whc-wordmark-accent {
+  color: var(--whc-accent-500);
+}
+
+.whc-wordmark-site {
+  margin-left: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--whc-muted);
+}
+
+.whc-footer .whc-wordmark {
+  color: var(--whc-primary-50);
+}
+
+/* ---------- top bar ---------- */
+
+.whc-topbar {
+  background: var(--whc-primary-deep);
+  color: var(--whc-primary-100);
+  font-family: var(--whc-font-sans);
+  font-size: 0.875rem;
+}
+
+.whc-topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.5rem;
+}
+
+.whc-topbar a {
+  color: var(--whc-primary-100);
+  text-decoration: none;
+}
+
+.whc-topbar a:hover,
+.whc-topbar a:focus-visible {
+  color: var(--whc-accent-light);
+  text-decoration: underline;
+}
+
+.whc-topbar-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 700;
+}
+
+.whc-topbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  margin-left: auto;
+}
+
+.whc-topbar-links {
+  display: inline-flex;
+  gap: 1.25rem;
+}
+
+.whc-topbar-login {
+  font-weight: 700;
+  color: var(--whc-accent-light);
+}
+
+/* ---------- header ---------- */
+
+.whc-header {
+  background: var(--whc-surface);
+  border-bottom: 1px solid var(--whc-border);
+  font-family: var(--whc-font-sans);
+  color: var(--whc-text);
+}
+
+.whc-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  padding-block: 1rem;
+}
+
+.whc-header-menu-button {
+  display: none;
+  margin-left: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--whc-border);
+  border-radius: var(--whc-radius);
+  background: var(--whc-bg);
+  color: var(--whc-ink);
+  cursor: pointer;
+}
+
+.whc-header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  font-weight: 600;
+}
+
+.whc-header-nav a {
+  color: var(--whc-primary);
+  text-decoration: none;
+  padding-block: 0.25rem;
+}
+
+.whc-header-nav a:hover,
+.whc-header-nav a:focus-visible {
+  color: var(--whc-primary-dark);
+  text-decoration: underline;
+  text-decoration-color: var(--whc-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.whc-header-nav a[aria-current="page"] {
+  color: var(--whc-ink);
+  box-shadow: inset 0 -3px 0 var(--whc-accent);
+}
+
+.whc-header-cross,
+.whc-header-local {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+}
+
+.whc-header-cross {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--whc-border);
+}
+
+.whc-header-chooser {
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .whc-header-menu-button {
+    display: inline-flex;
+  }
+
+  .whc-header-nav {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 0.5rem;
+  }
+
+  .whc-header-nav-open {
+    display: flex;
+  }
+
+  .whc-header-cross {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .whc-header-chooser {
+    margin-left: 0;
+  }
+}
+
+/* ---------- footer ---------- */
+
+.whc-footer {
+  background: var(--whc-primary-deep);
+  color: var(--whc-primary-100);
+  font-family: var(--whc-font-sans);
+  margin-top: auto;
+}
+
+.whc-footer-grid {
+  display: grid;
+  gap: 2rem;
+  padding-block: 2.5rem;
+}
+
+@media (min-width: 640px) {
+  .whc-footer-grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+.whc-footer-blurb {
+  margin: 0.75rem 0;
+  color: var(--whc-primary-200);
+  max-width: 22rem;
+  line-height: 1.6;
+}
+
+.whc-footer-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 700;
+  color: var(--whc-accent-light);
+  text-decoration: none;
+}
+
+.whc-footer-phone:hover,
+.whc-footer-phone:focus-visible {
+  text-decoration: underline;
+}
+
+.whc-footer-nav {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+
+.whc-footer-heading {
+  font-weight: 800;
+  color: var(--whc-primary-50);
+  margin-bottom: 0.25rem;
+}
+
+.whc-footer-nav a {
+  color: var(--whc-primary-100);
+  text-decoration: none;
+}
+
+.whc-footer-nav a:hover,
+.whc-footer-nav a:focus-visible {
+  color: var(--whc-accent-light);
+  text-decoration: underline;
+}
+
+.whc-footer-local {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.whc-footer-legal {
+  padding-block: 1rem;
+  border-top: 1px solid var(--whc-primary-800);
+  font-size: 0.875rem;
+  color: var(--whc-primary-200);
+}
+
+/* ---------- theme chooser ---------- */
+
+.whc-chooser {
+  position: relative;
+  font-family: var(--whc-font-sans);
+}
+
+.whc-chooser-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--whc-border);
+  border-radius: var(--whc-radius-pill);
+  background: var(--whc-bg);
+  color: var(--whc-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.whc-chooser-button:hover {
+  border-color: var(--whc-primary);
+  color: var(--whc-primary);
+}
+
+.whc-chooser-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 50;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--whc-border);
+  border-radius: var(--whc-radius-lg);
+  background: var(--whc-surface);
+  color: var(--whc-text);
+  box-shadow: var(--whc-shadow);
+  box-sizing: border-box;
+}
+
+.whc-chooser-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.whc-chooser-panel-title {
+  font-weight: 800;
+  color: var(--whc-ink);
+}
+
+.whc-chooser-close {
+  border: none;
+  background: none;
+  color: var(--whc-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.whc-chooser-close:hover {
+  color: var(--whc-ink);
+}
+
+.whc-chooser-tabs {
+  display: flex;
+  gap: 0.375rem;
+  margin-bottom: 0.75rem;
+}
+
+.whc-chooser-tab {
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--whc-border);
+  border-radius: var(--whc-radius-pill);
+  background: var(--whc-bg);
+  color: var(--whc-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.whc-chooser-tab:hover {
+  color: var(--whc-primary);
+  border-color: var(--whc-primary);
+}
+
+.whc-chooser-tab-active {
+  background: var(--whc-primary);
+  border-color: var(--whc-primary);
+  color: #ffffff;
+}
+
+.whc-chooser-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+}
+
+.whc-chooser-option {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: start;
+  padding: 0.625rem;
+  border: 1px solid var(--whc-border);
+  border-radius: var(--whc-radius);
+  background: var(--whc-bg);
+  color: var(--whc-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.whc-chooser-option:hover {
+  border-color: var(--whc-primary);
+}
+
+.whc-chooser-option-active {
+  border-color: var(--whc-primary);
+  box-shadow: inset 0 0 0 1px var(--whc-primary);
+}
+
+.whc-chooser-swatches {
+  display: flex;
+  width: 100%;
+  height: 1.75rem;
+  border: 1px solid var(--whc-border);
+  border-radius: calc(var(--whc-radius) / 1.5);
+  overflow: hidden;
+}
+
+.whc-chooser-swatch {
+  flex: 1;
+}
+
+.whc-chooser-option-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--whc-ink);
+}
+
+.whc-chooser-check {
+  color: var(--whc-primary);
+}
+
+.whc-chooser-option-meta {
+  font-size: 0.75rem;
+  color: var(--whc-muted);
+  text-transform: capitalize;
+}
+
+/* Focus visibility across all chrome/chooser controls. */
+.whc-topbar a:focus-visible,
+.whc-header a:focus-visible,
+.whc-header button:focus-visible,
+.whc-footer a:focus-visible,
+.whc-chooser button:focus-visible {
+  outline: 2px solid var(--whc-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whc-chooser-panel,
+  .whc-header-nav {
+    transition: none;
+  }
+}

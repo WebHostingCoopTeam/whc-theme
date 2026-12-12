@@ -2,12 +2,15 @@
  * @webhostingcoop/whc-theme — minimal base styles for non-Tailwind
  * consumers (or as a supplement). Imports tokens.css so it works
  * standalone; importing both files is harmless (tokens are plain
- * :root custom properties).
+ * :root custom properties). Also imports components.css so the
+ * prebuilt ThemeChooser / TopBar / Header / Footer are styled for
+ * non-Tailwind consumers with this one import.
  *
- * Deliberately small: element defaults only, no components, no
- * layout. Component styling stays in each consumer.
+ * Deliberately small: element defaults plus the shared chrome.
+ * Page/component styling beyond the chrome stays in each consumer.
  */
 @import "./tokens.css";
+@import "./components.css";
 
 body {
   font-family: var(--whc-font-sans);

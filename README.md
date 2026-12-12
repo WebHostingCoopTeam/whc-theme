@@ -1,9 +1,12 @@
 # @webhostingcoop/whc-theme
 
-The shared WebHosting.coop theme: one set of design tokens for every
-WHC site, so the main site, Townhall, and the blog stop drifting
-apart. Tokens only — no React components (see
-[Why no components](#why-no-components)).
+The shared WebHosting.coop theme: one set of design tokens, theme
+presets with a React chooser, and cross-site header/footer chrome
+for every WHC site, so the main site, Townhall, and the blog stop
+drifting apart. [DESIGN.md](DESIGN.md) is the grand source of truth
+for the visual system; each consuming site keeps its own
+`DESIGN.md` for site-specific surfaces and inherits everything
+shared from here.
 
 ## Monorepo layout & theming locally
 
@@ -15,12 +18,24 @@ only workspace app is the example site:
 
 ```
 .                    @webhostingcoop/whc-theme (the package, published from here)
-  tokens.css         --whc-* contract
-  tailwind-v4.css    Tailwind v4 entry
+  tokens.css         --whc-* contract (brand-light values)
+  tailwind-v4.css    Tailwind v4 entry (tokens + components + dark: variant)
+  presets.js         six theme presets, apply/persist helpers, no-FOUC script
+  react.js           ThemeProvider / ThemeChooser / useTheme (compiled JS)
+  chrome.js          TopBar / Header / Footer cross-site chrome (compiled JS)
+  components.css     chooser + chrome styles, driven by --whc-* tokens
   base.css, tokens.js, tailwind-preset.js, assets/
+  DESIGN.md          grand design source of truth (+ .impeccable/design.json)
   apps/example/      @webhostingcoop/whc-example (private, never published)
   pnpm-workspace.yaml
 ```
+
+The React components ship as **compiled JS with hand-written
+`.d.ts` types**, committed to the repo — there is no build step and
+consumers need **no `transpilePackages`**. React (`^18 || ^19`) is
+an optional peer dependency: token/CSS-only consumers install
+nothing extra. That also keeps git-dependency installs clean — no
+`prepare` hook dragging the example app into consumer installs.
 
 Themer workflow:
 
@@ -31,14 +46,18 @@ pnpm test        # token contract tests (CSS <-> JS cross-checks)
 pnpm build       # tests + example production build
 ```
 
-Edit `tokens.css` or `tailwind-v4.css` at the root and the example
-hot-reloads — it consumes the theme from source via
-`workspace:*`. If you change a token value, update `tokens.js` to
-match; `pnpm test` fails until CSS and JS agree. The example page
-is specimens only: palette swatches with token names/values,
-typography, buttons/links/form controls, cards/gradient/radii/
-shadow, logo assets, a dark-surface preview, and header/topbar/
-footer mocks.
+Edit `tokens.css`, `tailwind-v4.css`, `components.css`, or a preset
+in `presets.js` at the root and the example hot-reloads — it
+consumes the theme from source via `workspace:*`. If you change a
+brand token value, update `tokens.js`, the `whc-light` preset, and
+the DESIGN.md frontmatter to match; `pnpm test` fails until CSS,
+JS, presets, and DESIGN.md agree. The example page is specimens
+only, under the real chrome (`site="example"`, specimen anchors as
+the local-nav slot): preset cards, palette swatches with token
+names/values, typography, buttons/links/form controls,
+cards/gradient/radii/shadow, logo assets, a `dark:` variant
+specimen, and a dark-surface preview. Use the header theme chooser
+to preview every preset live.
 
 Notes:
 
@@ -47,10 +66,10 @@ Notes:
   repo root during local theming. It is a devDependency only —
   consumers bring their own Tailwind, and it is not installed for
   them.
-- **No dark mode in v0.1.0**: there are no dark `--whc-*` values
-  or a dark variant, so the example has no toggle. Dark sections
-  compose the primary scale (see the example's dark-surface
-  preview). A real dark mode is a future, deliberate token change.
+- **Presets are the dark mode**: WHC Dark, OLED, and Copper Ember
+  rewrite every `--whc-*` token and add the `dark` class the
+  Tailwind `dark:` variant keys off (see
+  [Presets, chooser & chrome](#presets-chooser--chrome)).
 - The example is excluded from the published tarball by the
   `files` allowlist; verify with `npm pack --dry-run` at the root.
 
@@ -64,6 +83,10 @@ Notes:
 | `@webhostingcoop/whc-theme/tokens` | The same tokens as JS values (ESM + types), for canvas/SVG/meta `theme-color`. |
 | `@webhostingcoop/whc-theme/tailwind-preset` | Tailwind CSS v3 preset, for external / not-yet-migrated v3 consumers only. |
 | `@webhostingcoop/whc-theme/assets/*` | Logo SVGs: `new-logo.svg`, `new-footer-logo.svg`, `webhosting-coop-logo.svg`, `footer-logo.svg`, `whc.svg`. |
+| `@webhostingcoop/whc-theme/presets` | Theme presets + `getThemeById`, `applyThemeVariables`, persistence helpers, `themeInitScript` (framework-agnostic, typed). |
+| `@webhostingcoop/whc-theme/react` | `ThemeProvider`, `ThemeChooser`, `useTheme` (compiled JS + types, React peer). |
+| `@webhostingcoop/whc-theme/chrome` | `TopBar`, `Header`, `Footer` cross-site chrome (compiled JS + types, React peer). |
+| `@webhostingcoop/whc-theme/components.css` | Chooser + chrome styles. Already imported by `tailwind-v4.css` and `base.css`; import directly only with bare `tokens.css`. |
 
 ## Usage
 
@@ -134,6 +157,82 @@ import logoUrl from "@webhostingcoop/whc-theme/assets/new-logo.svg";
 (Or copy/reference the files from `node_modules` in your build, per
 your bundler's asset handling.)
 
+## Presets, chooser & chrome
+
+Six presets, each a **full `--whc-*` token set** (every token
+`tokens.css` defines), so switching never leaves stale variables:
+
+| Preset | Category | Dark |
+| --- | --- | --- |
+| `whc-light` — WHC Light (brand default, exactly `tokens.css`) | brand | no |
+| `whc-dark` — WHC Dark | brand | yes |
+| `parchment` — Parchment | light | no |
+| `solarized` — Solarized | light | no |
+| `oled` — OLED | dark | yes |
+| `copper-ember` — Copper Ember | dark | yes |
+
+Wire-up for a Next/Tailwind v4 consumer (the CSS import above is
+the only stylesheet import needed — it already carries
+`components.css` and the class-keyed `dark:` variant):
+
+```jsx
+// app/layout.jsx
+import { themeInitScript } from "@webhostingcoop/whc-theme/presets";
+import { ThemeProvider } from "@webhostingcoop/whc-theme/react";
+import { Footer, Header, TopBar } from "@webhostingcoop/whc-theme/chrome";
+import logo from "@webhostingcoop/whc-theme/assets/new-logo.svg";
+import footerLogo from "@webhostingcoop/whc-theme/assets/new-footer-logo.svg";
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* No-FOUC: stamp the resolved preset before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body>
+        <ThemeProvider>
+          <TopBar site="blog" />
+          <Header site="blog" logoSrc={logo.src} localNav={/* site links */} />
+          {children}
+          <Footer site="blog" logoSrc={footerLogo.src} />
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+- `site` is `main` | `townhall` | `blog` | `example`. The chrome
+  carries the unified nav (Hosting / Membership / About / Contact
+  on webhosting.coop — relative on `main`, absolute elsewhere),
+  Townhall and Blog links, the dashboard login
+  (`https://dashboard.webhosting.coop/index.php/login`), phone
+  855.512.2667, and the `ThemeChooser` in the header. Site-specific
+  items go in the `localNav` prop (or children) slot; the logo is
+  passed as `logoSrc` from the package assets through your bundler
+  (a text wordmark renders when omitted).
+- **Persistence:** selecting a theme persists immediately — cookie
+  `whc-theme` with `Domain=.webhosting.coop` on `*.webhosting.coop`
+  hosts (so the choice follows the visitor across the main site,
+  Townhall, and the blog), `localStorage` everywhere else. First
+  visits follow `prefers-color-scheme` (WHC Light vs WHC Dark) and
+  nothing is stored until the visitor picks a theme. This is a
+  deliberate deviation from the winnegansFake pattern this was
+  adapted from: **no consent modal** — picking a theme is the
+  consent, and the cookie carries only the preset id.
+- **Dark behavior:** dark presets add the `dark` class and
+  `data-theme` to `<html>` and set `color-scheme: dark`. The
+  Tailwind `dark:` variant is keyed to that class, so it follows
+  the chosen preset, not the OS.
+- Framework-agnostic use: `applyThemeVariables(presetOrId)` from
+  the `presets` entry sets the variables/class/`data-theme` on
+  `<html>` (or a root you pass); `getThemeById`, `themePresets`,
+  and the persistence helpers (`readStoredThemeId`,
+  `persistThemeId`, `resolveInitialThemeId`) are exported too.
+  Non-Tailwind consumers import `base.css` (tokens + defaults +
+  component styles) or `tokens.css` + `components.css`.
+
 ## Palette reconciliation
 
 Two palettes had grown up independently: the legacy main site
@@ -164,6 +263,10 @@ page background is adopted.
 
 The `--whc-*` names are the stable contract. Values may be tuned
 in minor releases; names will not change without a major bump.
+[DESIGN.md](DESIGN.md) carries the same values as normative
+frontmatter plus the preset table and component rules; the test
+suite script-verifies DESIGN.md against `tokens.css` and the
+presets, so the three cannot drift silently.
 
 ## Version matrix
 
@@ -172,52 +275,75 @@ in minor releases; names will not change without a major bump.
 | webhosting.coop (NextJS branch) | Next 15.5.12 / React 19 / Tailwind 4.1.18 | `tailwind-v4.css` |
 | Townhall | Next 15.5.12 / React 19 / Tailwind 4.1.18 (upgrading from Next 14 / Tailwind 3) | `tailwind-v4.css` after upgrade; `tailwind-preset` until then |
 | Blog | Next 15.5.12 / React 19 / Tailwind 4.1.18 | `tailwind-v4.css` |
-| Anything without Tailwind | — | `base.css` / `tokens.css` |
+| Anything without Tailwind | — | `base.css` / `tokens.css` (+ `components.css` for chrome) |
+| React 18 or 19 apps | peer `react: ^18 \|\| ^19` | `react` + `chrome` entries (compiled JS, no `transpilePackages`) |
 
-## Installing (until published)
+## Installing
 
-This package is publish-ready but **not yet on npm**. Until it is
-published, consumers pin the git commit:
+Consumers pin the npm release with semver:
 
 ```json
 {
   "dependencies": {
-    "@webhostingcoop/whc-theme": "github:WebHostingCoopTeam/whc-theme#<full-commit-sha>"
+    "@webhostingcoop/whc-theme": "^0.1.1"
   }
 }
 ```
 
-The theme package is the repo root, so the git pin needs no path
-fragment even though the repo is a monorepo; the example app is
-not part of the installed package. Re-pin to the newest commit
-whenever the theme changes. Once published, switch the dependency
-to `"^0.1.0"` and drop the git pin.
+The theme package is the repo root, so a git pin
+(`github:WebHostingCoopTeam/whc-theme#<full-commit-sha>`) also
+works with no path fragment even though the repo is a monorepo;
+the example app is not part of the installed package. Prefer the
+npm semver pin.
 
 ## Publishing (maintainer step)
 
-From the **repo root** (the theme package; `apps/example` is
-private and excluded by the `files` allowlist):
+Publishing is automated via **npm trusted publishing (OIDC)** —
+`.github/workflows/publish.yml`, no npm token secret anywhere.
+The package already exists on npm, so no manual bootstrap publish
+is needed.
+
+One-time setup (Josh, on npmjs.com): package
+`@webhostingcoop/whc-theme` → Settings → Trusted publishing →
+GitHub Actions → organization `WebHostingCoopTeam`, repository
+`whc-theme`, workflow filename `publish.yml`, and explicitly
+**allow `npm publish`** (new trusted-publisher configurations may
+default to staged publishing; direct publish must be allowed).
+The workflow only runs on `v*` tags (or manual dispatch) and
+cannot publish without the trusted-publisher grant.
+
+Then every release is:
 
 ```sh
-pnpm build           # tests + example build
-npm pack --dry-run   # sanity-check the file list: theme only, no apps/
-npm publish --access public
+# bump "version" in package.json, commit, then:
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
-`publishConfig.access` is already `public`, so plain `npm publish`
-also works. Publishing requires npm auth with rights to the
-`@webhostingcoop` scope.
+The workflow verifies the tag matches `package.json`, asserts
+npm >= 11.5.1 (Node 24), runs `pnpm install --frozen-lockfile`
+and `pnpm build` (tests + example build), and publishes from the
+repo root with `npm publish --access public`; provenance is
+automatic under trusted publishing (`publishConfig` also sets it
+explicitly). `apps/example` is private and excluded by the
+`files` allowlist — sanity-check any time with
+`npm pack --dry-run` at the root.
 
-## Why no components
+Current version is `0.1.1` — the first automated release, cut as
+tag `v0.1.1` to test trusted publishing. Consumers pin
+`"^0.1.1"`.
 
-v0.1.0 ships tokens, CSS, and assets only. Prebuilt React
-components would need a build step (JSX/TS compilation, `"use
-client"` boundaries, React peer-dependency management) and would
-couple every consumer to this package's React version — a bad
-trade while consumers are mid-migration. Each app keeps its own
-components and styles them from the shared tokens, which is where
-the visual drift actually was. Components can be revisited once
-all consumers are on the same Next/React/Tailwind versions.
+## Why components ship as compiled JS
+
+The chooser and chrome are hand-authored in `React.createElement`
+form (no JSX/TS syntax) with hand-written `.d.ts` types, committed
+to the repo. That keeps the original v0.1.0 constraints intact —
+no build step, no `prepare` hook, no `transpilePackages`, React as
+an optional peer (`^18 || ^19`) so token-only consumers are
+unaffected — while ending the per-site header/footer drift.
+Styling is plain CSS on the `--whc-*` tokens (`components.css`),
+so the chrome repaints with the active preset and needs no icon
+library (inline SVG only).
 
 ## License
 

@@ -34,7 +34,7 @@ const CONTRACT_VARS = [
 ];
 
 test("package.json scaffold defects are fixed", () => {
-  assert.equal(pkg.version, "0.1.0");
+  assert.equal(pkg.version, "0.1.1");
   assert.equal(pkg.license, "GPL-3.0-only");
   assert.equal(pkg.publishConfig.access, "public");
   assert.ok(!pkg.scripts.test.includes("pnpm test"), "test script must not recurse");
@@ -53,7 +53,7 @@ test("every exports target exists on disk", () => {
     if (target.includes("*")) continue;
     assert.ok(existsSync(join(root, target)), `missing exports target ${target}`);
   }
-  for (const entry of ["./tokens.css", "./base.css", "./tailwind-v4.css", "./tokens", "./tailwind-preset", "./assets/*"]) {
+  for (const entry of ["./tokens.css", "./base.css", "./tailwind-v4.css", "./components.css", "./tokens", "./presets", "./react", "./chrome", "./tailwind-preset", "./assets/*"]) {
     assert.ok(entry in pkg.exports, `exports missing ${entry}`);
   }
 });
@@ -150,7 +150,8 @@ test("monorepo: theme stays at root, example is the only workspace app", () => {
   assert.match(pkg.packageManager, /^pnpm@/);
   assert.match(pkg.scripts.dev, /whc-example/);
   assert.match(pkg.scripts.build, /whc-example/);
-  // Git-dependency installs run `prepare`; the theme needs no build
+  // Git-dependency installs run `prepare`; the components ship as
+  // compiled JS committed to the repo, so the theme needs no build
   // step, and a prepare hook would drag the example app (which is
   // not in the tarball) into every consumer install.
   assert.ok(!pkg.scripts.prepare, "root must not define prepare");
