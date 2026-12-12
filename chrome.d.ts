@@ -9,7 +9,7 @@
  */
 import type { ReactElement, ReactNode } from "react";
 
-export type WhcSite = "main" | "townhall" | "blog" | "example";
+export type WhcSite = "main" | "townhall" | "blog" | "dev" | "example";
 
 export declare const WHC_PHONE_DISPLAY: string;
 export declare const WHC_PHONE_HREF: string;
@@ -17,6 +17,7 @@ export declare const WHC_LOGIN_HREF: string;
 export declare const WHC_MAIN_ORIGIN: string;
 export declare const WHC_TOWNHALL_HREF: string;
 export declare const WHC_BLOG_HREF: string;
+export declare const WHC_DEV_HREF: string;
 export declare const WHC_MAIN_NAV: readonly { label: string; path: string }[];
 export declare const WHC_SITES: readonly WhcSite[];
 
@@ -26,7 +27,7 @@ export interface TopBarProps {
   showThemeChooser?: boolean;
 }
 
-/** Slim utility bar: phone, Townhall/Blog links, dashboard login. */
+/** Slim utility bar: phone, Townhall/Blog/Dev links, dashboard login. */
 export declare function TopBar(props: TopBarProps): ReactElement;
 
 export interface HeaderProps {

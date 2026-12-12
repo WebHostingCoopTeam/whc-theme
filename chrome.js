@@ -2,8 +2,8 @@
 
 /**
  * @webhostingcoop/whc-theme — cross-site chrome (TopBar / Header /
- * Footer) shared by webhosting.coop, Townhall, and the blog so the
- * three sites present one navigation, one phone number, one login
+ * Footer) shared by webhosting.coop, Townhall, the blog, and the dev
+ * documentation site so every site presents one navigation, one phone number, one login
  * link, and the same theme chooser.
  *
  * Shipped as compiled JS (React.createElement, no JSX/TS syntax) with
@@ -35,6 +35,7 @@ export const WHC_LOGIN_HREF = "https://dashboard.webhosting.coop/index.php/login
 export const WHC_MAIN_ORIGIN = "https://webhosting.coop";
 export const WHC_TOWNHALL_HREF = "https://townhall.webhosting.coop";
 export const WHC_BLOG_HREF = "https://blog.webhosting.coop";
+export const WHC_DEV_HREF = "https://dev.webhosting.coop";
 
 /** Unified main-site navigation (paths on webhosting.coop). */
 export const WHC_MAIN_NAV = Object.freeze([
@@ -44,7 +45,7 @@ export const WHC_MAIN_NAV = Object.freeze([
   Object.freeze({ label: "Contact", path: "/contact" }),
 ]);
 
-export const WHC_SITES = Object.freeze(["main", "townhall", "blog", "example"]);
+export const WHC_SITES = Object.freeze(["main", "townhall", "blog", "dev", "example"]);
 
 function mainHref(site, path) {
   // On the main site keep links relative; everywhere else they cross
@@ -98,7 +99,11 @@ function Wordmark({ site }) {
     "WebHosting",
     h("span", { className: "whc-wordmark-accent" }, ".coop"),
     site && site !== "main"
-      ? h("span", { className: "whc-wordmark-site" }, site)
+      ? h(
+          "span",
+          { className: "whc-wordmark-site" },
+          { townhall: "Townhall", blog: "Blog", dev: "Dev", example: "Example" }[site] ?? site,
+        )
       : null,
   );
 }
@@ -142,6 +147,14 @@ function CrossSiteLinks({ site, className }) {
         "aria-current": site === "blog" ? "page" : undefined,
       },
       "Blog",
+    ),
+    h(
+      "a",
+      {
+        href: WHC_DEV_HREF,
+        "aria-current": site === "dev" ? "page" : undefined,
+      },
+      "Dev",
     ),
   );
 }
@@ -377,6 +390,14 @@ export function Footer({
             "aria-current": site === "blog" ? "page" : undefined,
           },
           "Blog",
+        ),
+        h(
+          "a",
+          {
+            href: WHC_DEV_HREF,
+            "aria-current": site === "dev" ? "page" : undefined,
+          },
+          "Dev docs",
         ),
         h("a", { href: WHC_LOGIN_HREF }, "Dashboard login"),
         // Local links flow in the same two-column grid as the unified

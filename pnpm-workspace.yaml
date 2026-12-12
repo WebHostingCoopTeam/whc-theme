@@ -1,2 +1,8 @@
 packages:
   - "apps/*"
+minimumReleaseAgeExclude:
+  - postcss@8.5.35
+overrides:
+  # next@15.5.29 still bundles a vulnerable postcss; force the patched
+  # release (same version the example pins directly).
+  "next>postcss": "8.5.35"
