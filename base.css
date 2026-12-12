@@ -1,0 +1,45 @@
+/*
+ * @webhostingcoop/whc-theme — minimal base styles for non-Tailwind
+ * consumers (or as a supplement). Imports tokens.css so it works
+ * standalone; importing both files is harmless (tokens are plain
+ * :root custom properties).
+ *
+ * Deliberately small: element defaults only, no components, no
+ * layout. Component styling stays in each consumer.
+ */
+@import "./tokens.css";
+
+body {
+  font-family: var(--whc-font-sans);
+  color: var(--whc-text);
+  background: var(--whc-bg);
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--whc-ink);
+  line-height: 1.2;
+}
+
+a {
+  color: var(--whc-primary);
+}
+
+a:hover {
+  color: var(--whc-primary-dark);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+::selection {
+  background: var(--whc-primary-200);
+  color: var(--whc-primary-deep);
+}
+
+:focus-visible {
+  outline: 2px solid var(--whc-primary);
+  outline-offset: 2px;
+}

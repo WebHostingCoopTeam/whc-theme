@@ -1,24 +1,74 @@
 {
-  "name": "@webhostingcoop/whc-theme",
-  "version": "0.0.1",
-  "description": "WHC Main Theme",
+  "author": "Joshua Edward McLaughlin Cox",
+  "bugs": {
+    "url": "https://github.com/WebHostingCoopTeam/whc-theme/issues"
+  },
+  "description": "Shared WebHosting.coop design tokens and theme: Tailwind v4 theme, CSS custom properties, JS tokens, Tailwind v3 preset, and logo assets",
+  "devDependencies": {
+    "tailwindcss": "4.1.18"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "default": "./tokens.js",
+      "types": "./tokens.d.ts"
+    },
+    "./assets/*": "./assets/*",
+    "./base.css": "./base.css",
+    "./package.json": "./package.json",
+    "./tailwind-preset": {
+      "default": "./tailwind-preset.js",
+      "types": "./tailwind-preset.d.ts"
+    },
+    "./tailwind-v4.css": "./tailwind-v4.css",
+    "./tokens": {
+      "default": "./tokens.js",
+      "types": "./tokens.d.ts"
+    },
+    "./tokens.css": "./tokens.css"
+  },
+  "files": [
+    "tokens.css",
+    "base.css",
+    "tailwind-v4.css",
+    "tokens.js",
+    "tokens.d.ts",
+    "tailwind-preset.js",
+    "tailwind-preset.d.ts",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "homepage": "https://github.com/WebHostingCoopTeam/whc-theme#readme",
   "keywords": [
     "whc",
-    "theme"
+    "webhosting.coop",
+    "theme",
+    "design-tokens",
+    "tailwindcss"
   ],
-  "homepage": "https://github.com/webhostingcoopteam/whc-theme#readme",
-  "bugs": {
-    "url": "https://github.com/webhostingcoopteam/whc-theme/issues"
+  "license": "GPL-3.0-only",
+  "main": "./tokens.js",
+  "name": "@webhostingcoop/whc-theme",
+  "packageManager": "pnpm@9.15.4",
+  "publishConfig": {
+    "access": "public"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/webhostingcoopteam/whc-theme.git"
+    "url": "git+https://github.com/WebHostingCoopTeam/whc-theme.git"
   },
-  "license": "GPL-3.0-only ",
-  "author": "Joshua Edward McLaughlin Cox",
-  "type": "module",
-  "main": "index.js",
   "scripts": {
-    "test": "pnpm test"
-  }
+    "dev": "pnpm --filter @webhostingcoop/whc-example dev",
+    "build": "pnpm test && pnpm --filter @webhostingcoop/whc-example build",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "type": "module",
+  "types": "./tokens.d.ts",
+  "version": "0.1.0"
 }

@@ -1,0 +1,71 @@
+/*
+ * @webhostingcoop/whc-theme — Tailwind CSS v4 entry (primary entry).
+ *
+ * Usage (Next 15 / Tailwind v4 consumers): this file imports
+ * tailwindcss itself, so it is the ONLY import your globals.css
+ * needs for Tailwind + theme:
+ *
+ *   @import "@webhostingcoop/whc-theme/tailwind-v4.css";
+ *
+ * Do not also `@import "tailwindcss"` — that would emit preflight
+ * and utilities twice.
+ *
+ * Utilities exposed: bg-primary-500, text-accent-400, text-ink,
+ * text-body, bg-bg, bg-surface, border-line / border-border,
+ * font-sans (Raleway), rounded-whc, rounded-whc-lg,
+ * rounded-whc-pill, shadow-whc, plus the named brand colours
+ * (primary, primary-dark, primary-deep, primary-light, accent,
+ * accent-light). --color-text / --color-border are the contract
+ * names; --color-body / --color-line are aliases kept for
+ * consumers that adopted them first. Both resolve to the same
+ * --whc-* token.
+ */
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --color-primary: var(--whc-primary);
+  --color-primary-dark: var(--whc-primary-dark);
+  --color-primary-deep: var(--whc-primary-deep);
+  --color-primary-light: var(--whc-primary-light);
+  --color-accent: var(--whc-accent);
+  --color-accent-light: var(--whc-accent-light);
+  --color-ink: var(--whc-ink);
+  --color-text: var(--whc-text);
+  --color-body: var(--whc-text);
+  --color-muted: var(--whc-muted);
+  --color-bg: var(--whc-bg);
+  --color-surface: var(--whc-surface);
+  --color-border: var(--whc-border);
+  --color-line: var(--whc-border);
+
+  --color-primary-50: var(--whc-primary-50);
+  --color-primary-100: var(--whc-primary-100);
+  --color-primary-200: var(--whc-primary-200);
+  --color-primary-300: var(--whc-primary-300);
+  --color-primary-400: var(--whc-primary-400);
+  --color-primary-500: var(--whc-primary-500);
+  --color-primary-600: var(--whc-primary-600);
+  --color-primary-700: var(--whc-primary-700);
+  --color-primary-800: var(--whc-primary-800);
+  --color-primary-900: var(--whc-primary-900);
+
+  --color-accent-50: var(--whc-accent-50);
+  --color-accent-100: var(--whc-accent-100);
+  --color-accent-200: var(--whc-accent-200);
+  --color-accent-300: var(--whc-accent-300);
+  --color-accent-400: var(--whc-accent-400);
+  --color-accent-500: var(--whc-accent-500);
+  --color-accent-600: var(--whc-accent-600);
+  --color-accent-700: var(--whc-accent-700);
+  --color-accent-800: var(--whc-accent-800);
+  --color-accent-900: var(--whc-accent-900);
+
+  --font-sans: var(--whc-font-sans);
+
+  --radius-whc: var(--whc-radius);
+  --radius-whc-lg: var(--whc-radius-lg);
+  --radius-whc-pill: var(--whc-radius-pill);
+
+  --shadow-whc: var(--whc-shadow);
+}
