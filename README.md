@@ -25,6 +25,7 @@ only workspace app is the example site:
   react.js           ThemeProvider / ThemeChooser / useTheme (compiled JS)
   chrome.js          TopBar / Header / Footer cross-site chrome (compiled JS)
   components.css     chooser + chrome styles, driven by --whc-* tokens
+  hestia.css         HestiaCP variable mapping (panel theming, see below)
   base.css, tokens.js, tailwind-preset.js, assets/
   DESIGN.md          grand design source of truth (+ .impeccable/design.json)
   apps/example/      @webhostingcoop/whc-example (private, never published)
@@ -87,6 +88,7 @@ Notes:
 | `@webhostingcoop/whc-theme/presets` | Theme presets + `getThemeById`, `applyThemeVariables`, persistence helpers, `themeInitScript` (framework-agnostic, typed). |
 | `@webhostingcoop/whc-theme/react` | `ThemeProvider`, `ThemeChooser`, `useTheme` (compiled JS + types, React peer). |
 | `@webhostingcoop/whc-theme/chrome` | `TopBar`, `Header`, `Footer` cross-site chrome (compiled JS + types, React peer). |
+| `@webhostingcoop/whc-theme/hestia.css` | HestiaCP theme mapping: WHC tokens onto Hestia's `--color-*` / `--alert-*` / `--icon-color-*` / `--top-bar-*` / `--chart-*` variables. Layer after Hestia's default theme. |
 | `@webhostingcoop/whc-theme/components.css` | Chooser + chrome styles. Already imported by `tailwind-v4.css` and `base.css`; import directly only with bare `tokens.css`. |
 
 ## Usage
@@ -157,6 +159,68 @@ import logoUrl from "@webhostingcoop/whc-theme/assets/new-logo.svg";
 
 (Or copy/reference the files from `node_modules` in your build, per
 your bundler's asset handling.)
+
+
+### HestiaCP panel (HestiaNG / PHP Hestia)
+
+`hestia.css` maps the WHC tokens onto the CSS custom properties
+HestiaCP's themes define (`web/css/src/themes/default.css`
+upstream), so the panel renders in WHC colours without forking
+Hestia's stylesheet — it only redefines variables. Layer it
+**after** Hestia's default theme so its `:root` definitions win:
+
+```css
+@import "@webhostingcoop/whc-theme/hestia.css";
+```
+
+For the PHP panel, copy the file to
+`$HESTIA/web/css/themes/custom/whc.css` (custom themes survive
+upgrades) and select it as the theme. Every declaration is
+`var(--whc-*, <brand-light fallback>)`, so the copied file is
+self-contained, and anything that rewrites the `--whc-*` tokens —
+a preset applied at runtime, or your own `:root` overrides —
+recolours the panel live. The hues WHC has no token for (purple,
+red, green) are literals tuned to the palette and do not follow
+presets.
+
+| Hestia variable | WHC source |
+| --- | --- |
+| `--font-family` | `--whc-font-sans` (Raleway stack) |
+| `--border-radius-base` | `--whc-radius` |
+| `--color-text` | `--whc-text` |
+| `--color-text-link` | `--whc-primary` |
+| `--color-text-link-hover` | `--whc-primary-dark` |
+| `--color-text-heading` | `--whc-ink` |
+| `--color-background` | `--whc-bg` |
+| `--alert-border-color` | `--whc-border` |
+| `--alert-box-shadow` | `--whc-shadow` |
+| `--alert-text-shadow` | `0 1px rgb(0 60 90 / 0.45)` |
+| `--alert-info-color` | `--whc-primary` |
+| `--alert-danger-color` | `#c0392b` (literal) |
+| `--alert-success-color` | `#2e7d32` (literal) |
+| `--icon-color-teal` | `--whc-primary-light` |
+| `--icon-color-purple` | `#7c3aed` (literal) |
+| `--icon-color-maroon` | `--whc-accent-800` |
+| `--icon-color-red` | `#c0392b` (literal) |
+| `--icon-color-green` | `#2e7d32` (literal) |
+| `--icon-color-orange` | `--whc-accent-500` |
+| `--icon-color-blue` | `--whc-primary` |
+| `--icon-color-lightblue` | `--whc-primary-400` |
+| `--top-bar-background` | `--whc-gradient` (#083f59 → #0c719e) |
+| `--top-bar-box-shadow` | `--whc-shadow` |
+| `--top-bar-border-bottom` | `2px solid var(--whc-accent)` |
+| `--chart-label-color` | `--whc-muted` |
+| `--chart-grid-color` | `--whc-border` |
+| `--chart-line-1-color` | `--whc-primary` |
+| `--chart-line-2-color` | `--whc-accent-600` |
+| `--chart-line-3-color` | `--icon-color-green` |
+
+Contrast on `--whc-bg` (#f8f7f4), brand-light values: text
+#333333 is 11.79:1, link #0c719e is 5.06:1, link-hover #083f59
+is 10.51:1, heading #003c5a is 10.93:1 — all ≥ WCAG AA 4.5:1.
+White alert text is 5.42:1 on info, 5.44:1 on danger, 5.13:1 on
+success. `test/hestia.test.mjs` recomputes all of these and
+asserts every Hestia variable above is defined.
 
 ## Presets, chooser & chrome
 
@@ -278,6 +342,7 @@ presets, so the three cannot drift silently.
 | Blog | Next 15.5.12 / React 19 / Tailwind 4.1.18 | `tailwind-v4.css` |
 | Dev docs (dev.webhosting.coop) | Next 15.5.29 / React 19 / Tailwind 4.1.18 | `tailwind-v4.css` |
 | Anything without Tailwind | — | `base.css` / `tokens.css` (+ `components.css` for chrome) |
+| HestiaNG / PHP Hestia panel | HestiaCP theme variables | `hestia.css` layered after the default theme |
 | React 18 or 19 apps | peer `react: ^18 \|\| ^19` | `react` + `chrome` entries (compiled JS, no `transpilePackages`) |
 
 ## Installing
@@ -287,7 +352,7 @@ Consumers pin the npm release with semver:
 ```json
 {
   "dependencies": {
-    "@webhostingcoop/whc-theme": "^0.1.4"
+    "@webhostingcoop/whc-theme": "^0.1.5"
   }
 }
 ```
@@ -331,9 +396,10 @@ explicitly). `apps/example` is private and excluded by the
 `files` allowlist — sanity-check any time with
 `npm pack --dry-run` at the root.
 
-Current version is `0.1.4`. Consumers pin `"^0.1.4"` (the `dev`
-site value and Dev cross-site link landed in 0.1.4; older consumers
-keep working and pick the Dev link up when they bump).
+Current version is `0.1.5`. Consumers pin `"^0.1.5"` (the
+`hestia.css` HestiaCP mapping landed in 0.1.5; the `dev` site
+value and Dev cross-site link landed in 0.1.4; older consumers
+keep working and pick each up when they bump).
 
 ## Why components ship as compiled JS
 

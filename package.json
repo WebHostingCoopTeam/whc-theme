@@ -25,6 +25,7 @@
       "default": "./chrome.js"
     },
     "./components.css": "./components.css",
+    "./hestia.css": "./hestia.css",
     "./package.json": "./package.json",
     "./presets": {
       "types": "./presets.d.ts",
@@ -50,6 +51,7 @@
     "base.css",
     "tailwind-v4.css",
     "components.css",
+    "hestia.css",
     "tokens.js",
     "tokens.d.ts",
     "presets.js",
@@ -103,5 +105,5 @@
   ],
   "type": "module",
   "types": "./tokens.d.ts",
-  "version": "0.1.4"
+  "version": "0.1.5"
 }

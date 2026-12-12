@@ -1,0 +1,85 @@
+/*
+ * @webhostingcoop/whc-theme/hestia.css — HestiaCP theme mapping.
+ *
+ * Maps the WHC --whc-* design tokens onto the CSS custom properties
+ * HestiaCP's themes define (web/css/src/themes/default.css in
+ * hestiacp/hestiacp), so the HestiaNG panel — and the PHP Hestia
+ * panel — render in WebHosting.coop colours without forking
+ * Hestia's stylesheet. This file only redefines variables; every
+ * Hestia rule keeps working exactly as upstream wrote it.
+ *
+ * Usage: layer this AFTER Hestia's default theme so these :root
+ * definitions win the cascade:
+ *
+ *   @import "hestia-default-theme.css";  (or Hestia's own <link>)
+ *   @import "@webhostingcoop/whc-theme/hestia.css";
+ *
+ * In a bundler the @import below pulls in tokens.css, so the
+ * --whc-* values are present. For the PHP panel, copy this file to
+ * $HESTIA/web/css/themes/custom/whc.css (custom themes survive
+ * upgrades) and select it as the theme; the relative tokens import
+ * simply won't resolve there, which is fine — every declaration
+ * carries the brand-light value as its var() fallback, so the file
+ * is fully self-contained when copied on its own.
+ *
+ * Because each Hestia variable is defined as var(--whc-*, fallback),
+ * anything that rewrites the --whc-* tokens — a whc-theme preset
+ * (whc-dark, oled, copper-ember, …) applied at runtime, or a
+ * consumer's own :root overrides — recolours the panel live, with
+ * no rebuild. The few hues WHC has no token for (purple, red,
+ * green) are literals tuned to sit with the palette; they do not
+ * follow presets.
+ *
+ * Contrast (brand-light fallbacks, on --whc-bg #f8f7f4): text
+ * #333333 is 11.79:1, link #0c719e is 5.06:1, link-hover #083f59
+ * is 10.51:1, heading #003c5a is 10.93:1 — all ≥ WCAG AA 4.5:1
+ * for normal text. test/hestia.test.mjs recomputes these.
+ */
+@import "./tokens.css";
+
+:root {
+  /* Type / shape */
+  --font-family: var(--whc-font-sans, "Raleway", "Helvetica Neue", Arial, sans-serif);
+  --border-radius-base: var(--whc-radius, 0.375rem);
+
+  /* Colors */
+  --color-text: var(--whc-text, #333333);
+  --color-text-link: var(--whc-primary, #0c719e);
+  --color-text-link-hover: var(--whc-primary-dark, #083f59);
+  --color-text-heading: var(--whc-ink, #003c5a);
+  --color-background: var(--whc-bg, #f8f7f4);
+
+  /* Alerts — white text rides on the info/danger/success colours,
+     so those stay saturated enough for ≥4.5:1 against white
+     (info 5.42:1, danger 5.44:1, success 5.13:1). */
+  --alert-border-color: var(--whc-border, #d4e2ea);
+  --alert-box-shadow: var(--whc-shadow, 0 10px 30px rgb(0 60 90 / 0.18));
+  --alert-text-shadow: 0 1px rgb(0 60 90 / 0.45);
+  --alert-info-color: var(--whc-primary, #0c719e);
+  --alert-danger-color: #c0392b;
+  --alert-success-color: #2e7d32;
+
+  /* Icons — WHC blues/ambers where the hue exists, tuned literals
+     for purple/red/green, which the palette has no token for. */
+  --icon-color-teal: var(--whc-primary-light, #056c92);
+  --icon-color-purple: #7c3aed;
+  --icon-color-maroon: var(--whc-accent-800, #8a3a12);
+  --icon-color-red: #c0392b;
+  --icon-color-green: #2e7d32;
+  --icon-color-orange: var(--whc-accent-500, #f58220);
+  --icon-color-blue: var(--whc-primary, #0c719e);
+  --icon-color-lightblue: var(--whc-primary-400, #3d94ba);
+
+  /* Top bar — the legacy brand gradient (#083f59 → #0c719e) with
+     an amber rule under it. */
+  --top-bar-background: var(--whc-gradient, linear-gradient(#083f59, #0c719e));
+  --top-bar-box-shadow: var(--whc-shadow, 0 10px 30px rgb(0 60 90 / 0.18));
+  --top-bar-border-bottom: 2px solid var(--whc-accent, #efa649);
+
+  /* Charts */
+  --chart-label-color: var(--whc-muted, #5f737d);
+  --chart-grid-color: var(--whc-border, #d4e2ea);
+  --chart-line-1-color: var(--whc-primary, #0c719e);
+  --chart-line-2-color: var(--whc-accent-600, #d95d16);
+  --chart-line-3-color: var(--icon-color-green, #2e7d32);
+}

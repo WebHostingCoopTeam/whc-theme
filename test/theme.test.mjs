@@ -34,7 +34,7 @@ const CONTRACT_VARS = [
 ];
 
 test("package.json scaffold defects are fixed", () => {
-  assert.equal(pkg.version, "0.1.4");
+  assert.equal(pkg.version, "0.1.5");
   assert.equal(pkg.license, "GPL-3.0-only");
   assert.equal(pkg.publishConfig.access, "public");
   assert.ok(!pkg.scripts.test.includes("pnpm test"), "test script must not recurse");
@@ -53,7 +53,7 @@ test("every exports target exists on disk", () => {
     if (target.includes("*")) continue;
     assert.ok(existsSync(join(root, target)), `missing exports target ${target}`);
   }
-  for (const entry of ["./tokens.css", "./base.css", "./tailwind-v4.css", "./components.css", "./tokens", "./presets", "./react", "./chrome", "./tailwind-preset", "./assets/*"]) {
+  for (const entry of ["./tokens.css", "./base.css", "./tailwind-v4.css", "./components.css", "./hestia.css", "./tokens", "./presets", "./react", "./chrome", "./tailwind-preset", "./assets/*"]) {
     assert.ok(entry in pkg.exports, `exports missing ${entry}`);
   }
 });
