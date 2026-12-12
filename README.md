@@ -1,5 +1,9 @@
 # @webhostingcoop/whc-theme
 
+[![npm](https://img.shields.io/npm/v/@webhostingcoop/whc-theme.svg)](https://www.npmjs.com/package/@webhostingcoop/whc-theme)
+[![Publish to npm](https://github.com/WebHostingCoopTeam/whc-theme/actions/workflows/publish.yml/badge.svg)](https://github.com/WebHostingCoopTeam/whc-theme/actions/workflows/publish.yml)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+
 The shared WebHosting.coop theme: one set of design tokens, theme
 presets with a React chooser, and cross-site header/footer chrome
 for every WHC site, so the main site, Townhall, the blog, and the
@@ -415,4 +419,5 @@ library (inline SVG only).
 
 ## License
 
-GPL-3.0-only. See [LICENSE](LICENSE).
+GPL-3.0-only. See [LICENSE](LICENSE). Contributions welcome — see
+[CONTRIBUTING.md](CONTRIBUTING.md).
