@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T08:07:03.187Z",
+  "title": "Design System: WebHosting.coop",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Harbor Blue",
+        "canonical": "#0c719e",
+        "tonalRamp": [
+          "#003c5a",
+          "#083f59",
+          "#004d78",
+          "#056c92",
+          "#0c719e",
+          "#3d94ba",
+          "#68b2de",
+          "#b7d6e3",
+          "#d9ecf4",
+          "#eef6fa"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Signal Amber",
+        "canonical": "#efa649",
+        "tonalRamp": [
+          "#5c270d",
+          "#8a3a12",
+          "#b44a12",
+          "#d95d16",
+          "#f58220",
+          "#efa649",
+          "#f7c65c",
+          "#fad35c",
+          "#fceccb",
+          "#fdf6e9"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#003c5a",
+        "tonalRamp": [
+          "#003c5a",
+          "#083f59",
+          "#004d78",
+          "#056c92",
+          "#0c719e",
+          "#3d94ba",
+          "#68b2de",
+          "#b7d6e3",
+          "#d9ecf4",
+          "#eef6fa"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#f8f7f4",
+        "tonalRamp": [
+          "#333333",
+          "#5f737d",
+          "#d4e2ea",
+          "#f2f7fa",
+          "#f8f7f4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Harbor Mist",
+        "canonical": "#f2f7fa",
+        "tonalRamp": [
+          "#3d94ba",
+          "#68b2de",
+          "#b7d6e3",
+          "#d9ecf4",
+          "#eef6fa"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Foam Line",
+        "canonical": "#d4e2ea",
+        "tonalRamp": [
+          "#0c719e",
+          "#3d94ba",
+          "#68b2de",
+          "#b7d6e3",
+          "#d9ecf4",
+          "#eef6fa"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page heroes only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and panel headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Copy at 65-75ch measure."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, nav, form labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "harbor-lift",
+        "value": "0 10px 30px rgb(0 60 90 / 0.18)",
+        "purpose": "Floating surfaces only: theme chooser panel, menus, lifted cards. Retuned per preset via --whc-shadow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "none-by-default",
+        "value": "none",
+        "purpose": "Chrome and chooser have no decorative motion; prefers-reduced-motion disables transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "576px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "992px"
+      },
+      {
+        "name": "xl",
+        "value": "1200px"
+      }
+    ],
+    "presets": [
+      {
+        "id": "whc-light",
+        "name": "WHC Light",
+        "category": "brand",
+        "isDark": false,
+        "bg": "#f8f7f4",
+        "primary": "#0c719e",
+        "accent": "#efa649"
+      },
+      {
+        "id": "whc-dark",
+        "name": "WHC Dark",
+        "category": "brand",
+        "isDark": true,
+        "bg": "#06202f",
+        "primary": "#3d94ba",
+        "accent": "#efa649"
+      },
+      {
+        "id": "parchment",
+        "name": "Parchment",
+        "category": "light",
+        "isDark": false,
+        "bg": "#f6efe3",
+        "primary": "#0c719e",
+        "accent": "#d95d16"
+      },
+      {
+        "id": "solarized",
+        "name": "Solarized",
+        "category": "light",
+        "isDark": false,
+        "bg": "#fdf6e3",
+        "primary": "#268bd2",
+        "accent": "#cb4b16"
+      },
+      {
+        "id": "oled",
+        "name": "OLED",
+        "category": "dark",
+        "isDark": true,
+        "bg": "#000000",
+        "primary": "#3d94ba",
+        "accent": "#efa649"
+      },
+      {
+        "id": "copper-ember",
+        "name": "Copper Ember",
+        "category": "dark",
+        "isDark": true,
+        "bg": "#171210",
+        "primary": "#d95d16",
+        "accent": "#efa649"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main call to action.",
+      "html": "<button class=\"ds-btn-primary\">Get hosting</button>",
+      "css": ".ds-btn-primary{background:var(--whc-primary);color:#fff;border:none;border-radius:var(--whc-radius);padding:.625rem 1.25rem;font-family:var(--whc-font-sans);font-weight:700;cursor:pointer}.ds-btn-primary:hover{background:var(--whc-primary-dark)}.ds-btn-primary:focus-visible{outline:2px solid var(--whc-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Accent Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "The one signal action per screen; black text on amber.",
+      "html": "<button class=\"ds-btn-accent\">Join the co-op</button>",
+      "css": ".ds-btn-accent{background:var(--whc-accent);color:#000;border:none;border-radius:var(--whc-radius);padding:.625rem 1.25rem;font-family:var(--whc-font-sans);font-weight:700;cursor:pointer}.ds-btn-accent:hover{background:var(--whc-accent-light)}.ds-btn-accent:focus-visible{outline:2px solid var(--whc-primary);outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Bordered flat container; shadow only when floating.",
+      "html": "<div class=\"ds-card\"><h3>Card title</h3><p>Card body text.</p></div>",
+      "css": ".ds-card{background:var(--whc-bg);color:var(--whc-text);border:1px solid var(--whc-border);border-radius:var(--whc-radius-lg);padding:1.25rem;font-family:var(--whc-font-sans)}.ds-card h3{color:var(--whc-ink);margin:0 0 .25rem}.ds-card p{margin:0;color:var(--whc-muted)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Form field with primary focus ring.",
+      "html": "<label class=\"ds-label\">Domain<input class=\"ds-input\" placeholder=\"example.coop\"></label>",
+      "css": ".ds-label{display:grid;gap:.25rem;font-family:var(--whc-font-sans);font-weight:700;color:var(--whc-ink)}.ds-input{background:var(--whc-bg);color:var(--whc-text);border:1px solid var(--whc-border);border-radius:var(--whc-radius);padding:.5rem .75rem;font:inherit;font-weight:400}.ds-input::placeholder{color:var(--whc-muted)}.ds-input:focus{border-color:var(--whc-primary);outline:2px solid var(--whc-primary);outline-offset:1px}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Cross-site utility bar: phone, Townhall/Blog, dashboard login.",
+      "html": "<div class=\"ds-topbar\"><a href=\"tel:+18555122667\">855.512.2667</a><span><a href=\"https://townhall.webhosting.coop\">Townhall</a><a href=\"https://blog.webhosting.coop\">Blog</a><a href=\"https://dashboard.webhosting.coop/index.php/login\">Dashboard login</a></span></div>",
+      "css": ".ds-topbar{display:flex;justify-content:space-between;gap:1.5rem;background:var(--whc-primary-deep);color:var(--whc-primary-100);padding:.5rem 1.5rem;font-family:var(--whc-font-sans);font-size:.875rem;font-weight:700}.ds-topbar a{color:var(--whc-primary-100);text-decoration:none;margin-left:1.25rem}.ds-topbar>a{margin-left:0;color:var(--whc-accent-light)}.ds-topbar a:hover{color:var(--whc-accent-light);text-decoration:underline}"
+    },
+    {
+      "name": "Header Nav",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "Unified nav with amber active underline.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Hosting</a><a href=\"#\" aria-current=\"page\">Membership</a><a href=\"#\">About</a><a href=\"#\">Contact</a></nav>",
+      "css": ".ds-nav{display:flex;gap:1.25rem;background:var(--whc-surface);padding:1rem 1.5rem;font-family:var(--whc-font-sans);font-weight:600;border-bottom:1px solid var(--whc-border)}.ds-nav a{color:var(--whc-primary);text-decoration:none}.ds-nav a:hover{color:var(--whc-primary-dark);text-decoration:underline;text-decoration-color:var(--whc-accent);text-decoration-thickness:2px;text-underline-offset:4px}.ds-nav a[aria-current]{color:var(--whc-ink);box-shadow:inset 0 -3px 0 var(--whc-accent)}"
+    },
+    {
+      "name": "Theme Chooser Button",
+      "kind": "custom",
+      "refersTo": "theme-chooser-button",
+      "description": "Pill button opening the preset swatch panel.",
+      "html": "<button class=\"ds-chooser\">WHC Light</button>",
+      "css": ".ds-chooser{background:var(--whc-bg);color:var(--whc-ink);border:1px solid var(--whc-border);border-radius:var(--whc-radius-pill);padding:.5rem .875rem;font-family:var(--whc-font-sans);font-size:.875rem;font-weight:700;cursor:pointer}.ds-chooser:hover{border-color:var(--whc-primary);color:var(--whc-primary)}.ds-chooser:focus-visible{outline:2px solid var(--whc-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Footer",
+      "kind": "nav",
+      "refersTo": "footer",
+      "description": "Deep-surface footer with nav columns.",
+      "html": "<footer class=\"ds-footer\"><strong>WebHosting.coop</strong><p>Member-owned web hosting, run cooperatively.</p><a href=\"tel:+18555122667\">855.512.2667</a></footer>",
+      "css": ".ds-footer{background:var(--whc-primary-deep);color:var(--whc-primary-100);padding:2.5rem 1.5rem;font-family:var(--whc-font-sans)}.ds-footer strong{color:var(--whc-primary-50)}.ds-footer p{color:var(--whc-primary-200)}.ds-footer a{color:var(--whc-accent-light);font-weight:700;text-decoration:none}.ds-footer a:hover{text-decoration:underline}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Cooperative Harbor",
+    "overview": "Deep harbor blues you can trust with your site, one warm amber-to-copper signal light for the actions that matter, generous Raleway type, and plain, honest surfaces. Every site in the family wears the same top bar, header, and footer so a member always knows whose harbor they are in. The system is token-first: six complete preset token sets repaint every WHC site at once, chosen by the visitor and carried across sites by a .webhosting.coop cookie.",
+    "keyCharacteristics": [
+      "Deep legacy blues carry structure; amber/copper is the single warm signal.",
+      "Raleway everywhere — display, body, and labels share one voice.",
+      "Flat, bordered surfaces; one soft shadow token, used sparingly.",
+      "Identical cross-site chrome (top bar, header, footer, theme chooser) on every WHC site.",
+      "Visitor-selectable presets rewrite tokens, never component structure.",
+      "Modest radii (6px controls, 12px cards, 60px pills) from the legacy site."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "Amber/copper marks the single most important action or state on a screen. If everything is amber, nothing is.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token Rule",
+        "body": "No raw hex in consumer code. If a color is not a --whc-* token, it does not ship.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Voice Rule",
+        "body": "Raleway at different weights is the whole type system. Do not introduce a second face per site.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Surfaces are flat at rest. Shadow appears only for elements that float above the page or respond to state.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do style through --whc-* tokens or the Tailwind utilities that resolve to them.",
+      "Do use the package chrome with the correct site prop and the local-nav slot.",
+      "Do put black or deep-ink text on amber.",
+      "Do load Raleway as --font-raleway.",
+      "Do include the no-FOUC themeInitScript and wrap the app in ThemeProvider.",
+      "Do keep DESIGN.md and tokens.css in sync."
+    ],
+    "donts": [
+      "Don't hard-code hex values, radii, or shadows in consumer code.",
+      "Don't fork the header/footer/top bar per site, or drop the theme chooser.",
+      "Don't add a consent modal or delay theme persistence.",
+      "Don't key dark styling off prefers-color-scheme directly; use the dark: variant.",
+      "Don't introduce a second accent hue or typeface per site.",
+      "Don't use white text on amber."
+    ]
+  }
+}

@@ -3,8 +3,11 @@
   "bugs": {
     "url": "https://github.com/WebHostingCoopTeam/whc-theme/issues"
   },
-  "description": "Shared WebHosting.coop design tokens and theme: Tailwind v4 theme, CSS custom properties, JS tokens, Tailwind v3 preset, and logo assets",
+  "description": "Shared WebHosting.coop theme: design tokens, Tailwind v4 theme, theme presets with a React ThemeProvider/ThemeChooser, cross-site header/footer chrome, and logo assets",
   "devDependencies": {
+    "@types/react": "^19.2.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
     "tailwindcss": "4.1.18"
   },
   "engines": {
@@ -12,20 +15,33 @@
   },
   "exports": {
     ".": {
-      "default": "./tokens.js",
-      "types": "./tokens.d.ts"
+      "types": "./tokens.d.ts",
+      "default": "./tokens.js"
     },
     "./assets/*": "./assets/*",
     "./base.css": "./base.css",
+    "./chrome": {
+      "types": "./chrome.d.ts",
+      "default": "./chrome.js"
+    },
+    "./components.css": "./components.css",
     "./package.json": "./package.json",
+    "./presets": {
+      "types": "./presets.d.ts",
+      "default": "./presets.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "default": "./react.js"
+    },
     "./tailwind-preset": {
-      "default": "./tailwind-preset.js",
-      "types": "./tailwind-preset.d.ts"
+      "types": "./tailwind-preset.d.ts",
+      "default": "./tailwind-preset.js"
     },
     "./tailwind-v4.css": "./tailwind-v4.css",
     "./tokens": {
-      "default": "./tokens.js",
-      "types": "./tokens.d.ts"
+      "types": "./tokens.d.ts",
+      "default": "./tokens.js"
     },
     "./tokens.css": "./tokens.css"
   },
@@ -33,11 +49,19 @@
     "tokens.css",
     "base.css",
     "tailwind-v4.css",
+    "components.css",
     "tokens.js",
     "tokens.d.ts",
+    "presets.js",
+    "presets.d.ts",
+    "react.js",
+    "react.d.ts",
+    "chrome.js",
+    "chrome.d.ts",
     "tailwind-preset.js",
     "tailwind-preset.d.ts",
     "assets",
+    "DESIGN.md",
     "README.md",
     "LICENSE"
   ],
@@ -53,12 +77,21 @@
   "main": "./tokens.js",
   "name": "@webhostingcoop/whc-theme",
   "packageManager": "pnpm@9.15.4",
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WebHostingCoopTeam/whc-theme.git"
+    "url": "https://github.com/WebHostingCoopTeam/whc-theme"
   },
   "scripts": {
     "dev": "pnpm --filter @webhostingcoop/whc-example dev",
