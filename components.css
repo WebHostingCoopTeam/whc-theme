@@ -577,4 +577,48 @@
 .whc-footer-legal a:hover,
 .whc-footer-legal a:focus-visible { color: var(--whc-accent-light); text-decoration: underline; }
 
+/* ---------- impeccable polish pass (0.1.7) ---------- */
+/* Header must never overflow: long local navs wrap instead of
+   pushing the chooser off-canvas (seen at 1440 with 7 local items). */
+.whc-header-inner { flex-wrap: wrap; }
+.whc-header-nav { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.whc-header-local { flex-wrap: wrap; }
+.whc-header-chooser, .whc-topbar-chooser { flex: none; }
+.whc-chooser-button { white-space: nowrap; min-height: 2.5rem; }
+@media (max-width: 767px) {
+  .whc-header-nav { justify-content: flex-start; }
+  .whc-header-chooser { order: 3; }
+}
+/* Touch targets: chrome links/buttons meet ~40px hit areas. */
+.whc-topbar a { display: inline-flex; align-items: center; min-height: 2rem; }
+.whc-topbar-login { min-height: 2.25rem; }
+.whc-header-nav a { padding-block: 0.5rem; }
+.whc-header-company-button { min-height: 2.5rem; }
+.whc-header-menu-button { width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; }
+.whc-chooser-tab { min-height: 2.25rem; }
+.whc-chooser-close { width: 2.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--whc-radius); }
+.whc-chooser-close:hover { background: var(--whc-bg); }
+.whc-footer-nav a { padding-block: 0.3rem; }
+.whc-footer-social a { width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; box-sizing: border-box; }
+/* Coherent, quiet motion; panels arrive, controls respond. */
+.whc-topbar a, .whc-header-nav a, .whc-footer a, .whc-chooser-button,
+.whc-chooser-tab, .whc-chooser-option, .whc-chooser-close,
+.whc-header-company-button, .whc-header-menu-button {
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+@keyframes whc-panel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.whc-chooser-panel, .whc-header-company-open .whc-header-company-panel { animation: whc-panel-in 0.15s ease; }
+.whc-chooser-button:active, .whc-chooser-tab:active, .whc-chooser-option:active { transform: translateY(1px); }
+.whc-chooser-panel { max-height: min(80vh, 36rem); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 380px) { .whc-chooser-grid { grid-template-columns: 1fr; } }
+.whc-chooser-option:hover { background: var(--whc-surface); }
+.whc-chooser-option-active:hover { background: var(--whc-bg); }
+@media (prefers-reduced-motion: reduce) {
+  .whc-chooser-panel, .whc-header-company-panel { animation: none; }
+  .whc-topbar a, .whc-header-nav a, .whc-footer a, .whc-chooser-button,
+  .whc-chooser-tab, .whc-chooser-option, .whc-chooser-close,
+  .whc-header-company-button, .whc-header-menu-button { transition: none; }
+  .whc-chooser-button:active, .whc-chooser-tab:active, .whc-chooser-option:active { transform: none; }
+}
+
 } /* @layer components */
