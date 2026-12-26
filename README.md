@@ -356,7 +356,7 @@ Consumers pin the npm release with semver:
 ```json
 {
   "dependencies": {
-    "@webhostingcoop/whc-theme": "^0.1.6"
+    "@webhostingcoop/whc-theme": "^0.1.7"
   }
 }
 ```
@@ -400,7 +400,7 @@ explicitly). `apps/example` is private and excluded by the
 `files` allowlist — sanity-check any time with
 `npm pack --dry-run` at the root.
 
-Current version is `0.1.6`. Consumers pin `"^0.1.6"` (0.1.6 is a
+Current version is `0.1.7`. Consumers pin `"^0.1.7"` (0.1.7 is a
 bug-hunt patch: theme persistence hardening, layered component
 styles so utilities override the chrome, preset contrast fixes,
 dropdown/chooser accessibility, and a publish-workflow guard; the

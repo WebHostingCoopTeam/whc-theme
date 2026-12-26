@@ -72,7 +72,7 @@ const NAV = [
 
 function Section({ id, title, children }) {
   return (
-    <section id={id} className="mx-auto w-full max-w-5xl px-6 py-10">
+    <section id={id} className="mx-auto w-full max-w-5xl scroll-mt-6 px-6 py-10">
       <h2 className="mb-1 text-2xl font-bold text-ink">{title}</h2>
       <div className="mb-6 h-1 w-16 rounded-whc-pill bg-accent" />
       {children}
@@ -117,7 +117,7 @@ export default function Page() {
 
       <main>
         <div className="mx-auto w-full max-w-5xl px-6 pt-10">
-          <h1 className="text-4xl font-extrabold text-ink">
+          <h1 className="text-3xl font-extrabold break-words text-ink sm:text-4xl">
             @webhostingcoop/whc-theme — example
           </h1>
           <p className="mt-3 max-w-3xl text-body">
@@ -229,7 +229,7 @@ export default function Page() {
 
         <Section id="typography" title="Typography — font-sans (Raleway)">
           <div className="space-y-2">
-            <p className="text-5xl font-extrabold text-ink">Heading 5xl extrabold · text-ink</p>
+            <p className="text-4xl font-extrabold break-words text-ink sm:text-5xl">Heading 5xl extrabold · text-ink</p>
             <p className="text-4xl font-bold text-ink">Heading 4xl bold · text-ink</p>
             <p className="text-3xl font-bold text-ink">Heading 3xl bold · text-ink</p>
             <p className="text-2xl font-semibold text-ink">Heading 2xl semibold · text-ink</p>
@@ -252,7 +252,7 @@ export default function Page() {
 
         <Section id="controls" title="Buttons, links & form controls">
           <div className="flex flex-wrap items-center gap-3">
-            <button className="rounded-whc bg-primary px-5 py-2.5 font-bold text-white hover:bg-primary-dark">
+            <button className="rounded-whc bg-primary px-5 py-2.5 font-bold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors min-h-11">
               Primary button
             </button>
             <button className="rounded-whc bg-accent px-5 py-2.5 font-bold text-black hover:bg-accent-light">
